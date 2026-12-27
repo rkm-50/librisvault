@@ -40,6 +40,7 @@ import {
   ShoppingBag,
   Check,
   ArrowUp,
+  Sparkles,
 } from 'lucide-react';
 import { auth, db, googleProvider, handleFirestoreError, OperationType } from './lib/firebase';
 import {
@@ -68,6 +69,7 @@ import NotificationsBell from './components/NotificationsBell';
 import LegalModal from './components/LegalModal';
 import AuthModal from './components/AuthModal';
 import CartDrawer from './components/CartDrawer';
+import SaasLandingView from './components/SaasLandingView';
 
 const CATEGORIES = ['All', 'Fiction', 'Science', 'History', 'Technology', 'Philosophy', 'Economics'];
 
@@ -1056,6 +1058,11 @@ export default function App() {
       icon: Bookmark,
       badge: readingList.length > 0 ? readingList.length : null,
     },
+    {
+      id: 'pricing',
+      label: isHi ? 'प्लान्स व डेमो' : 'Plans & Pricing',
+      icon: Sparkles,
+    },
   ];
 
   return (
@@ -1316,6 +1323,14 @@ export default function App() {
                       onClick={() => navigateTo('rooms')}
                     >
                       <DoorOpen size={16} /> {isHi ? 'स्टडी रूम' : 'Study Rooms'}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn"
+                      style={{ background: 'rgba(255,255,255,0.14)', color: '#fff', borderColor: 'rgba(255,255,255,0.28)' }}
+                      onClick={() => navigateTo('pricing')}
+                    >
+                      <Sparkles size={16} /> {isHi ? 'संस्थान प्लान्स व डेमो' : 'Plans & Pilot'}
                     </button>
                   </div>
                   <div className="hero-stats">
@@ -1884,6 +1899,17 @@ export default function App() {
             />
           )}
 
+          {activeTab === 'pricing' && (
+            <SaasLandingView
+              language={language}
+              user={user}
+              onExploreCatalog={() => navigateTo('catalog')}
+              onOpenAuth={ensureSignedIn}
+              onOpenLegal={(sec) => setLegalSection(sec)}
+              showToast={notify}
+            />
+          )}
+
           {activeTab === 'profile' && (
             <ProfileView
               user={user}
@@ -1905,6 +1931,7 @@ export default function App() {
             <nav className="site-footer-links" aria-label="Library policies">
               <button type="button" onClick={() => setLegalSection('privacy')}>Privacy</button>
               <button type="button" onClick={() => setLegalSection('terms')}>Borrowing Terms</button>
+              <button type="button" onClick={() => setLegalSection('refund')}>Refund Policy</button>
               <button type="button" onClick={() => setLegalSection('help')}>Help &amp; Support</button>
             </nav>
           </footer>
@@ -2048,6 +2075,7 @@ export default function App() {
           section={legalSection}
           onClose={() => setLegalSection(null)}
           payeeName={settings?.payeeName}
+          supportEmail={settings?.supportEmail}
           finePerDay={settings?.finePerDay}
           loanDurationDays={settings?.loanDurationDays}
           maxActiveLoans={settings?.maxActiveLoans}

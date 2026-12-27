@@ -1,0 +1,9 @@
+[credential "https://github.com"]
+	helper = 
+	helper = !'/opt/antigravity/plugins/github/skills/github/scripts/gh' auth git-credential
+[user]
+	name = rkm-50
+	email = 86629686+rkm-50@users.noreply.github.com
+[credential "https://gist.github.com"]
+	helper = 
+	helper = !/usr/bin/gh auth git-credential

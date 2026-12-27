@@ -19,6 +19,8 @@ import {
   Mail,
   Copy,
   Database,
+  Printer,
+  Sparkles,
 } from 'lucide-react';
 import { api } from '../lib/api';
 
@@ -116,6 +118,28 @@ export default function AdminDeskView({
     libraryAddress: '',
   });
   const [copiedLoanId, setCopiedLoanId] = useState(null);
+  const [inquiries, setInquiries] = useState([]);
+  const [inquiriesLoading, setInquiriesLoading] = useState(false);
+
+  async function refreshInquiries() {
+    if (!isSuperAdmin) return;
+    setInquiriesLoading(true);
+    try {
+      const res = await api.getSaasInquiries();
+      setInquiries(Array.isArray(res?.inquiries) ? res.inquiries : []);
+    } catch {
+      // silent if unavailable
+    } finally {
+      setInquiriesLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    if (isSuperAdmin) {
+      refreshInquiries();
+    }
+  }, [isSuperAdmin]);
+
   const [settingsForm, setSettingsForm] = useState({
     upiId: 'librisvault@upi',
     payeeName: 'LibrisVault Library',
@@ -467,6 +491,13 @@ export default function AdminDeskView({
             }
           >
             <Download size={14} /> Defaulters CSV
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm no-print"
+            onClick={() => window.print()}
+          >
+            <Printer size={14} /> Print Audit Report (PDF)
           </button>
           <button
             type="button"
@@ -960,6 +991,63 @@ export default function AdminDeskView({
               </div>
             </form>
           </div>
+        </div>
+      )}
+
+      {isSuperAdmin && (
+        <div className="panel" style={{ marginBottom: 22 }}>
+          <div className="panel-header">
+            <h3 style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <Sparkles size={18} color="#1e4d3b" /> SaaS Pilot Inquiries ({inquiries.length})
+            </h3>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={refreshInquiries}
+              disabled={inquiriesLoading}
+            >
+              <RefreshCw size={14} className={inquiriesLoading ? 'spin' : ''} /> Refresh
+            </button>
+          </div>
+          {inquiries.length === 0 ? (
+            <div style={{ padding: 22, textAlign: 'center', color: 'var(--ink-muted)' }}>
+              No institution pilot requests yet. Leads submitted on the Plans &amp; Pricing page appear here.
+            </div>
+          ) : (
+            <div className="table-wrap">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>Institution</th>
+                    <th>Contact</th>
+                    <th>Plan &amp; Size</th>
+                    <th>Notes</th>
+                    <th>Submitted</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {inquiries.map((inq) => (
+                    <tr key={inq.id}>
+                      <td>
+                        <div style={{ fontWeight: 600 }}>{inq.institutionName}</div>
+                        <div className="table-secondary mono">{inq.id}</div>
+                      </td>
+                      <td>
+                        <div>{inq.contactName}</div>
+                        <div className="table-secondary">{inq.email}{inq.phone ? ` · ${inq.phone}` : ''}</div>
+                      </td>
+                      <td>
+                        <span className="badge badge-neutral">{inq.planInterest}</span>
+                        <div className="table-secondary">{inq.memberCount}</div>
+                      </td>
+                      <td style={{ maxWidth: 260, fontSize: '0.82rem' }}>{inq.notes || '—'}</td>
+                      <td className="table-secondary">{formatDateTime(inq.createdAt)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       )}
 

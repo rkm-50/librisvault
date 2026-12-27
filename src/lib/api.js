@@ -201,6 +201,9 @@ export const api = {
     request(`/api/admin/audit-logs?limit=${Number(limit) || 80}`, { method: 'GET' }),
   getBackups: () => request('/api/admin/backups', { method: 'GET' }),
   runBackupSnapshot: () => request('/api/admin/backups/run', { method: 'POST' }),
+  submitSaasInquiry: (data) =>
+    request('/api/saas/inquiries', { method: 'POST', body: JSON.stringify(data) }),
+  getSaasInquiries: () => request('/api/admin/inquiries', { method: 'GET' }),
   downloadBackup: async () => {
     const headers = await getAuthHeaders();
     const res = await fetch('/api/admin/backup', { method: 'GET', headers });

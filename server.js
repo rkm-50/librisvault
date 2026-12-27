@@ -3247,6 +3247,77 @@ app.post('/api/admin/backups/run', requireAuth, requireAdmin, async (req, res) =
   }
 });
 
+// Public: Commercial SaaS Pilot & Demo Inquiry form
+app.post('/api/saas/inquiries', async (req, res) => {
+  try {
+    const institutionName = cleanString(req.body?.institutionName, 160);
+    const contactName = cleanString(req.body?.contactName, 120);
+    const email = cleanString(req.body?.email, 160).toLowerCase();
+    const phone = cleanString(req.body?.phone, 30);
+    const institutionType = ['College', 'School', 'University', 'Public'].includes(req.body?.institutionType)
+      ? req.body.institutionType
+      : 'College';
+    const memberCount = cleanString(req.body?.memberCount || '100-500', 40);
+    const plan = cleanString(req.body?.plan || 'Free Trial', 40);
+    const notes = cleanString(req.body?.notes || '', 600);
+
+    if (!institutionName || !contactName || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({ error: 'Please provide institution name, contact name, and a valid email.' });
+    }
+    const now = Timestamp.now();
+    const ref = await adminDb.collection('saas_inquiries').add({
+      institutionName,
+      contactName,
+      email,
+      phone,
+      institutionType,
+      memberCount,
+      plan,
+      notes,
+      status: 'new',
+      createdAt: now,
+    });
+    await logActivity({
+      actorUid: 'public-lead',
+      actorName: contactName,
+      action: 'SAAS_INQUIRY',
+      entityType: 'inquiry',
+      entityId: ref.id,
+      summary: `Pilot request from ${institutionName} (${institutionType}, ${plan})`,
+    });
+    res.status(201).json({ ok: true, id: ref.id });
+  } catch (err) {
+    console.error('POST /api/saas/inquiries failed:', err.message);
+    res.status(500).json({ error: 'Unable to submit inquiry right now.' });
+  }
+});
+
+app.get('/api/admin/inquiries', requireAuth, requireAdmin, async (_req, res) => {
+  try {
+    const snap = await adminDb.collection('saas_inquiries').orderBy('createdAt', 'desc').limit(50).get();
+    const inquiries = snap.docs.map((d) => {
+      const q = d.data();
+      return {
+        id: d.id,
+        institutionName: q.institutionName || '',
+        contactName: q.contactName || '',
+        email: q.email || '',
+        phone: q.phone || '',
+        institutionType: q.institutionType || 'College',
+        memberCount: q.memberCount || '',
+        plan: q.plan || '',
+        notes: q.notes || '',
+        status: q.status || 'new',
+        createdAt: serializeTs(q.createdAt),
+      };
+    });
+    res.json({ inquiries });
+  } catch (err) {
+    console.error('GET /api/admin/inquiries failed:', err.message);
+    res.status(500).json({ error: 'Unable to load SaaS inquiries' });
+  }
+});
+
 // Admin: Full JSON snapshot backup of all live database collections
 app.get('/api/admin/backup', requireAuth, requireAdmin, async (req, res) => {
   try {
@@ -3266,6 +3337,7 @@ app.get('/api/admin/backup', requireAuth, requireAdmin, async (req, res) => {
       'coupons',
       'libraries',
       'backup_runs',
+      'saas_inquiries',
       'settings',
       'activity_logs',
     ];

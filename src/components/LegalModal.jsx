@@ -1,34 +1,53 @@
 import React from 'react';
 import { X, ShieldCheck, FileText, HelpCircle } from 'lucide-react';
 
-export default function LegalModal({ section, onClose, payeeName, finePerDay, loanDurationDays, maxActiveLoans }) {
+export default function LegalModal({
+  section,
+  onClose,
+  payeeName,
+  supportEmail,
+  finePerDay,
+  loanDurationDays,
+  maxActiveLoans,
+}) {
   if (!section) return null;
+
+  const grievanceContact = supportEmail || 'the library administrator at the circulation desk';
 
   const meta = {
     privacy: {
-      title: 'Privacy Notice',
+      title: 'Privacy & DPDP Act 2023 Compliance',
       icon: ShieldCheck,
       paragraphs: [
-        'LibrisVault stores only the account details required to operate your library membership: your display name, profile photo, member code, optional contact phone/address, loans, holds, room reservations, reviews, and reading list.',
-        'Contact details and payment references are accessible strictly to you and authorized library administrators. Fine payment proofs (UTR numbers) are used solely for reconciling dues.',
-        'You can update or clear your optional phone and address anytime under Profile. To request full account deletion, contact the circulation desk administrator.',
+        'In accordance with India’s Digital Personal Data Protection (DPDP) Act 2023, LibrisVault collects and processes only the minimum personal data necessary for library membership and circulation: your name, email, member card ID, optional phone/address, loans, holds, and payment references.',
+        'Your contact details and payment proofs (UTR / Razorpay transaction IDs) are accessible strictly to you and authorized library staff for fine reconciliation and due-date reminders.',
+        `Your Rights (Consent, Correction & Erasure): You may update or clear your optional phone and address anytime under Profile. To request data export or full account erasure, contact ${grievanceContact}.`,
       ],
     },
     terms: {
-      title: 'Borrowing Terms',
+      title: 'Borrowing Terms & Content Rights',
       icon: FileText,
       paragraphs: [
         `Each active member may borrow up to ${maxActiveLoans || 5} titles concurrently for a standard loan period of ${loanDurationDays || 14} days, with up to two 7-day renewals when no hold queue is waiting.`,
         `Overdue items accrue a late fee of ₹${finePerDay || 10} per day. Reported damaged or lost copies may be assessed replacement charges at the circulation desk.`,
-        'Study rooms are reserved in hourly blocks. Please cancel unused slots early so other readers can book them.',
+        'Content & Cover Rights: Catalog bibliographic metadata and book covers are sourced for non-commercial educational discovery via the Open Library Covers/Search API (Internet Archive) or uploaded by authorized library administrators. E-Archives link strictly to open-access or institution-licensed materials.',
+      ],
+    },
+    refund: {
+      title: 'Refund & Cancellation Policy',
+      icon: FileText,
+      paragraphs: [
+        'Library Fine & Reading Fee Payments: Duplicate or failed UPI/Razorpay transactions where an amount is debited without loan settlement are reconciled within 3–5 business days via your UTR / Razorpay Payment ID.',
+        'Institutional SaaS Subscriptions: Every school and college starts with a 14-day free trial (no card required). Annual SaaS plans may be cancelled within 14 days of initial activation for a full refund, or anytime before the next annual renewal.',
+        `For billing or refund requests, share your receipt slip number and payment reference with ${grievanceContact}.`,
       ],
     },
     help: {
       title: 'Help & Support',
       icon: HelpCircle,
       paragraphs: [
-        `Operated by ${payeeName || 'LibrisVault Library'}. Use the Kiosk tab to scan or type an ISBN/shelf code for fast self check-out and check-in.`,
-        'For overdue fines, scan the UPI QR code in My Loans or the Kiosk, pay via any UPI app (GPay, PhonePe, Paytm, BHIM), and submit your 12-digit UTR for instant desk verification.',
+        `Operated by ${payeeName || 'LibrisVault Library'}${supportEmail ? ` (${supportEmail})` : ''}. Use the Check-In / Out Kiosk tab to scan or type an ISBN/shelf code for fast self check-out and check-in.`,
+        'For overdue fines or cart orders, pay instantly via Razorpay (UPI, PhonePe, GPay, Cards, NetBanking) for automatic verified receipts, or scan the UPI QR and submit your 12-digit UTR.',
         'Looking for a title not yet on the shelf? Submit it in Book Requests and upvote requests from fellow readers.',
       ],
     },
