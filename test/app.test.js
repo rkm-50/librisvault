@@ -1,0 +1,413 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import { createApp } from '../server.js';
+
+function makeTimestamp(ms) {
+  return {
+    _ms: ms,
+    toMillis: () => ms,
+    toDate: () => new Date(ms),
+  };
+}
+
+const MockTimestamp = {
+  now: () => makeTimestamp(Date.now()),
+  fromMillis: (ms) => makeTimestamp(ms),
+};
+
+const MockFieldValue = {
+  increment: (n) => ({ __inc: n }),
+};
+
+function applyUpdate(existing, patch) {
+  const next = { ...existing };
+  for (const [k, v] of Object.entries(patch || {})) {
+    if (v && typeof v === 'object' && typeof v.__inc === 'number') {
+      next[k] = Number(next[k] || 0) + v.__inc;
+    } else {
+      next[k] = v;
+    }
+  }
+  return next;
+}
+
+function createMemoryDb() {
+  const cols = new Map();
+  const getColMap = (name) => {
+    if (!cols.has(name)) cols.set(name, new Map());
+    return cols.get(name);
+  };
+
+  const makeSnap = (id, data) => ({
+    id,
+    exists: data !== undefined,
+    data: () => (data !== undefined ? { ...data } : undefined),
+  });
+
+  const makeDocRef = (colName, id) => ({
+    id,
+    path: `${colName}/${id}`,
+    _colName: colName,
+    async get() {
+      return makeSnap(id, getColMap(colName).get(id));
+    },
+    async set(data, opts = {}) {
+      const m = getColMap(colName);
+      if (opts.merge && m.has(id)) m.set(id, applyUpdate(m.get(id), data));
+      else m.set(id, applyUpdate({}, data));
+    },
+    async create(data) {
+      const m = getColMap(colName);
+      if (m.has(id)) {
+        const err = new Error('ALREADY_EXISTS');
+        err.code = 6;
+        throw err;
+      }
+      m.set(id, applyUpdate({}, data));
+    },
+    async update(patch) {
+      const m = getColMap(colName);
+      if (!m.has(id)) throw new Error(`NOT_FOUND: ${colName}/${id}`);
+      m.set(id, applyUpdate(m.get(id), patch));
+    },
+    async delete() {
+      getColMap(colName).delete(id);
+    },
+  });
+
+  const makeQuery = (colName, filters = [], limitN = null, orderSpec = null) => ({
+    where(field, op, value) {
+      return makeQuery(colName, [...filters, { field, op, value }], limitN, orderSpec);
+    },
+    orderBy(field, dir = 'asc') {
+      return makeQuery(colName, filters, limitN, { field, dir });
+    },
+    limit(n) {
+      return makeQuery(colName, filters, n, orderSpec);
+    },
+    count() {
+      return {
+        async get() {
+          const res = await makeQuery(colName, filters, limitN, orderSpec).get();
+          return { data: () => ({ count: res.size }) };
+        },
+      };
+    },
+    async get() {
+      const m = getColMap(colName);
+      let docs = [];
+      for (const [id, data] of m.entries()) {
+        let ok = true;
+        for (const f of filters) {
+          const v = data[f.field];
+          if (f.op === '==' && v !== f.value) ok = false;
+          else if (f.op === 'in' && (!Array.isArray(f.value) || !f.value.includes(v))) ok = false;
+          if (!ok) break;
+        }
+        if (ok) docs.push({ ...makeSnap(id, data), ref: makeDocRef(colName, id) });
+      }
+      if (orderSpec) {
+        docs.sort((a, b) => {
+          const av = a.data()[orderSpec.field]?.toMillis?.() ?? a.data()[orderSpec.field] ?? 0;
+          const bv = b.data()[orderSpec.field]?.toMillis?.() ?? b.data()[orderSpec.field] ?? 0;
+          return orderSpec.dir === 'desc' ? (bv > av ? 1 : -1) : (av > bv ? 1 : -1);
+        });
+      }
+      if (typeof limitN === 'number') docs = docs.slice(0, limitN);
+      return { docs, empty: docs.length === 0, size: docs.length };
+    },
+  });
+
+  return {
+    collection(name) {
+      return {
+        doc(id) {
+          const docId = id || crypto.randomUUID().slice(0, 12);
+          return makeDocRef(name, docId);
+        },
+        async add(data) {
+          const docId = crypto.randomUUID().slice(0, 12);
+          await makeDocRef(name, docId).set(data);
+          return makeDocRef(name, docId);
+        },
+        where(field, op, value) {
+          return makeQuery(name).where(field, op, value);
+        },
+        orderBy(field, dir) {
+          return makeQuery(name).orderBy(field, dir);
+        },
+        limit(n) {
+          return makeQuery(name).limit(n);
+        },
+        count() {
+          return makeQuery(name).count();
+        },
+        async get() {
+          return makeQuery(name).get();
+        },
+      };
+    },
+    batch() {
+      const ops = [];
+      return {
+        set: (ref, data, opts) => ops.push(() => ref.set(data, opts)),
+        update: (ref, patch) => ops.push(() => ref.update(patch)),
+        delete: (ref) => ops.push(() => ref.delete()),
+        commit: async () => {
+          for (const op of ops) await op();
+        },
+      };
+    },
+    async runTransaction(fn) {
+      const tx = {
+        get: (target) => target.get(),
+        set: (ref, data, opts) => ref.set(data, opts),
+        update: (ref, patch) => ref.update(patch),
+        delete: (ref) => ref.delete(),
+      };
+      return fn(tx);
+    },
+  };
+}
+
+function createMockAuth(tokens = {}) {
+  return {
+    async verifyIdToken(token) {
+      if (tokens[token]) return tokens[token];
+      throw new Error('Invalid mock token');
+    },
+  };
+}
+
+async function startTestServer() {
+  process.env.ADMIN_EMAIL = 'admin@librisvault.test';
+  process.env.RAZORPAY_KEY_ID = 'rzp_test_key123';
+  process.env.RAZORPAY_KEY_SECRET = 'rzp_test_secret456';
+
+  const adminDb = createMemoryDb();
+  const adminAuth = createMockAuth({
+    'google-admin-token': {
+      uid: 'admin-uid-1',
+      email: 'admin@librisvault.test',
+      email_verified: true,
+      name: 'Chief Librarian',
+    },
+  });
+
+  const app = createApp({
+    adminDb,
+    adminAuth,
+    FieldValue: MockFieldValue,
+    Timestamp: MockTimestamp,
+  });
+
+  const server = await new Promise((resolve) => {
+    const s = app.listen(0, '127.0.0.1', () => resolve(s));
+  });
+  const addr = server.address();
+  const baseUrl = `http://127.0.0.1:${addr.port}`;
+  return { baseUrl, server, adminDb };
+}
+
+async function apiCall(baseUrl, path, { method = 'GET', token = '', body } = {}) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const res = await fetch(`${baseUrl}${path}`, {
+    method,
+    headers,
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  });
+  const json = await res.json().catch(() => ({}));
+  return { status: res.status, json };
+}
+
+test('LibrisVault API Suite (Auth, RBAC, Issue/Return/Renew, Cart & Razorpay)', async (t) => {
+  const { baseUrl, server, adminDb } = await startTestServer();
+  t.after(() => server.close());
+
+  let studentToken = '';
+  let studentUid = '';
+
+  // Seed initial 28 curated books into in-memory Firestore
+  const catSeed = await apiCall(baseUrl, '/api/catalog');
+  assert.equal(catSeed.status, 200);
+  assert.ok(catSeed.json.books.length >= 28);
+
+  await t.test('1. Register student creates account and WELCOME10 (₹10) coupon', async () => {
+    const res = await apiCall(baseUrl, '/api/auth/register', {
+      method: 'POST',
+      body: { name: 'Aarav Sharma', email: 'aarav@college.edu', password: 'Password123!' },
+    });
+    assert.equal(res.status, 201);
+    assert.ok(res.json.token.startsWith('lv_'));
+    assert.equal(res.json.coupon?.code, 'WELCOME10');
+    assert.equal(res.json.coupon?.balance, 10);
+    studentToken = res.json.token;
+    studentUid = res.json.user.uid;
+  });
+
+  await t.test('2. Wrong password is rejected with 401', async () => {
+    const res = await apiCall(baseUrl, '/api/auth/login', {
+      method: 'POST',
+      body: { email: 'aarav@college.edu', password: 'WrongPassword!' },
+    });
+    assert.equal(res.status, 401);
+  });
+
+  await t.test('3. Student cannot add books (403 Forbidden)', async () => {
+    const res = await apiCall(baseUrl, '/api/books', {
+      method: 'POST',
+      token: studentToken,
+      body: { title: 'Unauthorized Book', author: 'Test', isbn: '9780134494166', totalCopies: 2 },
+    });
+    assert.equal(res.status, 403);
+  });
+
+  await t.test('4. Password change invalidates old session token', async () => {
+    const oldToken = studentToken;
+    const res = await apiCall(baseUrl, '/api/auth/change-password', {
+      method: 'POST',
+      token: oldToken,
+      body: { currentPassword: 'Password123!', newPassword: 'NewPassword456!' },
+    });
+    assert.equal(res.status, 200);
+    assert.ok(res.json.token && res.json.token !== oldToken);
+    studentToken = res.json.token;
+
+    const oldCheck = await apiCall(baseUrl, '/api/auth/me', { token: oldToken });
+    assert.equal(oldCheck.status, 401);
+
+    const newCheck = await apiCall(baseUrl, '/api/auth/me', { token: studentToken });
+    assert.equal(newCheck.status, 200);
+  });
+
+  await t.test('5. Issue book & prevent double-issuing same copy to same student', async () => {
+    const issue1 = await apiCall(baseUrl, '/api/loans/checkout', {
+      method: 'POST',
+      token: studentToken,
+      body: { bookId: 'bk-clean-arch' },
+    });
+    assert.equal(issue1.status, 201, JSON.stringify(issue1.json));
+    assert.ok(issue1.json.loan?.id);
+
+    const doubleIssue = await apiCall(baseUrl, '/api/loans/checkout', {
+      method: 'POST',
+      token: studentToken,
+      body: { bookId: 'bk-clean-arch' },
+    });
+    assert.equal(doubleIssue.status, 409);
+  });
+
+  await t.test('6. Return book restores stock and calculates overdue fine', async () => {
+    const state = await apiCall(baseUrl, '/api/me/state', { token: studentToken });
+    const loan = state.json.loans[0];
+    assert.ok(loan);
+
+    // Backdate dueDate by 3 days to verify overdue fine calculation
+    const pastDue = MockTimestamp.fromMillis(Date.now() - 3 * 24 * 60 * 60 * 1000);
+    await adminDb.collection('loans').doc(loan.id).update({ dueDate: pastDue });
+
+    const ret = await apiCall(baseUrl, `/api/loans/${loan.id}/return`, {
+      method: 'POST',
+      token: studentToken,
+      body: { condition: 'good' },
+    });
+    assert.equal(ret.status, 200);
+    assert.ok(ret.json.fineAmount >= 30);
+
+    const bookSnap = await adminDb.collection('books').doc('bk-clean-arch').get();
+    assert.equal(bookSnap.data().availableCopies, 4);
+  });
+
+  await t.test('7. Renewal extends dueDate and blocks when waiting reservation exists', async () => {
+    const issue = await apiCall(baseUrl, '/api/loans/checkout', {
+      method: 'POST',
+      token: studentToken,
+      body: { bookId: 'bk-cosmos' },
+    });
+    assert.equal(issue.status, 201, JSON.stringify(issue.json));
+    const loanId = issue.json.loan.id;
+
+    const renew1 = await apiCall(baseUrl, `/api/loans/${loanId}/renew`, {
+      method: 'POST',
+      token: studentToken,
+    });
+    assert.equal(renew1.status, 200);
+    assert.equal(renew1.json.renewCount, 1);
+
+    // Add a waiting reservation on bk-cosmos
+    await adminDb.collection('reservations').doc('res-wait-1').set({
+      bookId: 'bk-cosmos',
+      userUid: 'other-student',
+      status: 'waiting',
+      createdAt: MockTimestamp.now(),
+    });
+
+    const renewBlocked = await apiCall(baseUrl, `/api/loans/${loanId}/renew`, {
+      method: 'POST',
+      token: studentToken,
+    });
+    assert.equal(renewBlocked.status, 409);
+  });
+
+  await t.test('8. Cart checkout applies WELCOME10 (₹10) discount to 7-day ₹10 fee', async () => {
+    const checkout = await apiCall(baseUrl, '/api/cart/checkout', {
+      method: 'POST',
+      token: studentToken,
+      body: { bookIds: ['bk-design-everyday'], durationDays: 7, applyCoupon: true },
+    });
+    assert.equal(checkout.status, 201, JSON.stringify(checkout.json));
+    assert.equal(checkout.json.payableNow, 0);
+    assert.equal(checkout.json.coupon.balance, 0);
+    assert.equal(checkout.json.receipt.discountApplied, 10);
+  });
+
+  await t.test('9. Razorpay HMAC verification rejects tampered signature and settles valid payment with receipt', async () => {
+    // Seed an unpaid fine loan for studentUid
+    const fineLoanId = 'loan-fine-rzp';
+    await adminDb.collection('loans').doc(fineLoanId).set({
+      bookId: 'bk-sapiens',
+      bookTitle: 'Sapiens',
+      borrowerUid: studentUid,
+      borrowerName: 'Aarav Sharma',
+      status: 'overdue',
+      fineAmount: 50,
+      finePaid: false,
+      dueDate: MockTimestamp.fromMillis(Date.now() - 5 * 24 * 60 * 60 * 1000),
+      updatedAt: MockTimestamp.now(),
+    });
+
+    const bad = await apiCall(baseUrl, '/api/payments/razorpay/verify', {
+      method: 'POST',
+      token: studentToken,
+      body: {
+        loanId: fineLoanId,
+        razorpay_order_id: 'order_test_1',
+        razorpay_payment_id: 'pay_test_1',
+        razorpay_signature: 'tampered_sig',
+      },
+    });
+    assert.equal(bad.status, 400, JSON.stringify(bad.json));
+
+    const validSig = crypto
+      .createHmac('sha256', 'rzp_test_secret456')
+      .update('order_test_1|pay_test_1')
+      .digest('hex');
+
+    const good = await apiCall(baseUrl, '/api/payments/razorpay/verify', {
+      method: 'POST',
+      token: studentToken,
+      body: {
+        loanId: fineLoanId,
+        razorpay_order_id: 'order_test_1',
+        razorpay_payment_id: 'pay_test_1',
+        razorpay_signature: validSig,
+      },
+    });
+    assert.equal(good.status, 200);
+    assert.equal(good.json.ok, true);
+    assert.equal(good.json.receipt?.type, 'PAYMENT_RECEIPT');
+    assert.equal(good.json.receipt?.amountPaid, 50);
+  });
+});

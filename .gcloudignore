@@ -25,3 +25,4 @@ coverage/
 /OPERATIONS.md
 *.zip
 !dist/librisvault-project.zip
+/test/
