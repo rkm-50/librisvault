@@ -1,0 +1,17 @@
+{
+  "name": "LibrisVault — Modern Library Management System",
+  "short_name": "LibrisVault",
+  "description": "Discover 1,000+ books, manage self check-in/out loans, reserve study rooms, and pay fines via UPI.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6f3ed",
+  "theme_color": "#1b3a30",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

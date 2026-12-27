@@ -1,0 +1,203 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// - /books/{bookId} -> catalog records (server-managed writes; authenticated reads)
+// - /reviews/{reviewId} -> book reviews & ratings (server-managed writes; authenticated reads)
+// - /rooms/{roomId} -> study rooms & reading pods (server-managed writes; authenticated reads)
+// - /room_bookings/{bookingId} -> study room reservations (server-managed writes; owner or admin reads)
+// - /digital_resources/{resId} -> digital e-books, journals & audiobooks (server-managed writes; authenticated reads)
+// - /requests/{requestId} -> book acquisition requests & upvotes (server-managed writes; authenticated reads)
+// - /loans/{loanId} -> book loan/return records (server-managed writes; borrower or admin reads)
+// - /payments/{paymentId} -> UPI and desk payment records (server-managed writes; payer or admin reads)
+// - /settings/library -> library circulation & UPI receiver settings (server-managed writes; authenticated get)
+// - /reservations/{reservationId} -> hold queue records (server-managed writes; owner or admin reads)
+// - /reading_list/{itemId} -> member personal bookmarks (ownerId == request.auth.uid; client CRUD)
+// - /users/{uid} -> member profile (owner or admin get; admin list; server-managed writes)
+// - /users_private/{uid} -> PII contact details (owner or admin get; admin list; server-managed writes)
+// - /activity_logs/{logId} -> server audit trail (admin read-only)
+//
+// Access Matrix:
+// - /books, /reviews, /rooms, /digital_resources, /requests -> get/list: isAuthenticated(); write: false (server only)
+// - /room_bookings -> get: isAdmin() || resource.data.get('userUid', '') == request.auth.uid; list: isAdmin() || resource.data.userUid == request.auth.uid; write: false
+// - /loans         -> get: isAdmin() || resource.data.get('borrowerUid', '') == request.auth.uid; list: isAdmin() || resource.data.borrowerUid == request.auth.uid; write: false
+// - /payments      -> get: isAdmin() || resource.data.get('payerUid', '') == request.auth.uid; list: isAdmin() || resource.data.payerUid == request.auth.uid; write: false
+// - /reservations  -> get: isAdmin() || resource.data.get('userUid', '') == request.auth.uid; list: isAdmin() || resource.data.userUid == request.auth.uid; write: false
+// - /settings/library -> get: isAuthenticated(); list/write: false
+// - /reading_list  -> get/delete: isOwner(resource.data.get('ownerId', '')); list: isOwner(resource.data.ownerId); create/update: strict schema, request.time, safe bookId, book exists, only note/updatedAt on update
+// - /users, /users_private -> get: isOwner(uid) || isAdmin(); list: isAdmin(); write: false
+// - /activity_logs -> get/list: isAdmin(); write: false
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated()
+        && request.auth.token.get('email', '') == 'rkumarmeena96@gmail.com'
+        && request.auth.token.get('email_verified', false) == true;
+    }
+
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    function isValidUrl(url) {
+      return url is string
+        && url.size() <= 2048
+        && (url == '' || url.matches('^https://.*') || url == '/' || url.matches('^/[^/].*'));
+    }
+
+    function isValidHexColor(color) {
+      return color is string
+        && color.size() <= 20
+        && (color == '' || color.matches('^#[0-9a-fA-F]{6}$'));
+    }
+
+    function isValidReadingListItem(data) {
+      return hasRequiredFields(data, [
+          'ownerId',
+          'bookId',
+          'bookTitle',
+          'bookAuthor',
+          'bookCategory',
+          'createdAt',
+          'updatedAt'
+        ])
+        && hasOnlyAllowedFields(data, [
+          'ownerId',
+          'bookId',
+          'bookTitle',
+          'bookAuthor',
+          'bookCategory',
+          'bookCoverUrl',
+          'bookAccentColor',
+          'note',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId.size() > 0 && data.ownerId.size() <= 128
+        && data.bookId is string && data.bookId.size() > 0 && data.bookId.size() <= 128 && data.bookId.matches('^[a-zA-Z0-9_-]+$')
+        && data.bookTitle is string && data.bookTitle.size() > 0 && data.bookTitle.size() <= 200
+        && data.bookAuthor is string && data.bookAuthor.size() > 0 && data.bookAuthor.size() <= 150
+        && data.bookCategory is string && data.bookCategory.size() > 0 && data.bookCategory.size() <= 80
+        && (!('bookCoverUrl' in data) || isValidUrl(data.bookCoverUrl))
+        && (!('bookAccentColor' in data) || isValidHexColor(data.bookAccentColor))
+        && (!('note' in data) || (data.note is string && data.note.size() <= 500))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /books/{bookId} {
+      allow get, list: if isAuthenticated();
+      allow create, update, delete: if false;
+    }
+
+    match /reviews/{reviewId} {
+      allow get, list: if isAuthenticated();
+      allow create, update, delete: if false;
+    }
+
+    match /rooms/{roomId} {
+      allow get, list: if isAuthenticated();
+      allow create, update, delete: if false;
+    }
+
+    match /room_bookings/{bookingId} {
+      allow get: if isAuthenticated()
+        && (isAdmin() || resource.data.get('userUid', '') == request.auth.uid);
+      allow list: if isAuthenticated()
+        && (isAdmin() || resource.data.userUid == request.auth.uid);
+      allow create, update, delete: if false;
+    }
+
+    match /digital_resources/{resId} {
+      allow get, list: if isAuthenticated();
+      allow create, update, delete: if false;
+    }
+
+    match /requests/{requestId} {
+      allow get, list: if isAuthenticated();
+      allow create, update, delete: if false;
+    }
+
+    match /loans/{loanId} {
+      allow get: if isAuthenticated()
+        && (isAdmin() || resource.data.get('borrowerUid', '') == request.auth.uid);
+      allow list: if isAuthenticated()
+        && (isAdmin() || resource.data.borrowerUid == request.auth.uid);
+      allow create, update, delete: if false;
+    }
+
+    match /payments/{paymentId} {
+      allow get: if isAuthenticated()
+        && (isAdmin() || resource.data.get('payerUid', '') == request.auth.uid);
+      allow list: if isAuthenticated()
+        && (isAdmin() || resource.data.payerUid == request.auth.uid);
+      allow create, update, delete: if false;
+    }
+
+    match /settings/library {
+      allow get: if isAuthenticated();
+      allow list, create, update, delete: if false;
+    }
+
+    match /reservations/{reservationId} {
+      allow get: if isAuthenticated()
+        && (isAdmin() || resource.data.get('userUid', '') == request.auth.uid);
+      allow list: if isAuthenticated()
+        && (isAdmin() || resource.data.userUid == request.auth.uid);
+      allow create, update, delete: if false;
+    }
+
+    match /reading_list/{itemId} {
+      allow get: if isAuthenticated()
+        && resource.data.get('ownerId', '') == request.auth.uid;
+      allow list: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid;
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && isValidReadingListItem(request.resource.data)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && exists(/databases/$(database)/documents/books/$(request.resource.data.bookId));
+      allow update: if isAuthenticated()
+        && resource.data.get('ownerId', '') == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['note', 'updatedAt'])
+        && isValidReadingListItem(request.resource.data)
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if isAuthenticated()
+        && resource.data.get('ownerId', '') == request.auth.uid;
+    }
+
+    match /users/{uid} {
+      allow get: if isOwner(uid) || isAdmin();
+      allow list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    match /users_private/{uid} {
+      allow get: if isOwner(uid) || isAdmin();
+      allow list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    match /activity_logs/{logId} {
+      allow get, list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

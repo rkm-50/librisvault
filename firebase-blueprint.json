@@ -1,0 +1,331 @@
+{
+  "entities": {
+    "Book": {
+      "title": "Book",
+      "description": "Catalog record for a book title managed by the library",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 200 },
+        "author": { "type": "string", "maxLength": 150 },
+        "isbn": { "type": "string", "maxLength": 32 },
+        "category": { "type": "string", "maxLength": 80 },
+        "publisher": { "type": "string", "maxLength": 120 },
+        "publishYear": { "type": "number" },
+        "language": { "type": "string", "maxLength": 60 },
+        "shelfLocation": { "type": "string", "maxLength": 40 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "coverUrl": { "type": "string", "maxLength": 2048 },
+        "accentColor": { "type": "string", "maxLength": 20 },
+        "totalCopies": { "type": "number" },
+        "availableCopies": { "type": "number" },
+        "borrowedCount": { "type": "number" },
+        "rating": { "type": "number" },
+        "reviewCount": { "type": "number" },
+        "createdByUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title",
+        "author",
+        "isbn",
+        "category",
+        "shelfLocation",
+        "totalCopies",
+        "availableCopies",
+        "borrowedCount",
+        "createdByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Review": {
+      "title": "Review",
+      "description": "Member book review and star rating synced atomically with book rating average",
+      "type": "object",
+      "properties": {
+        "bookId": { "type": "string", "maxLength": 128 },
+        "userUid": { "type": "string", "maxLength": 128 },
+        "userName": { "type": "string", "maxLength": 120 },
+        "rating": { "type": "number" },
+        "comment": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["bookId", "userUid", "userName", "rating", "comment", "createdAt", "updatedAt"]
+    },
+    "StudyRoom": {
+      "title": "StudyRoom",
+      "description": "Bookable quiet pod, group study room, or digital media desk",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 120 },
+        "type": { "type": "string", "maxLength": 60 },
+        "floor": { "type": "string", "maxLength": 40 },
+        "capacity": { "type": "number" },
+        "amenities": { "type": "array", "items": { "type": "string" } },
+        "description": { "type": "string", "maxLength": 400 }
+      },
+      "required": ["name", "type", "floor", "capacity"]
+    },
+    "RoomBooking": {
+      "title": "RoomBooking",
+      "description": "Date and slot reservation for a library study room or reading pod",
+      "type": "object",
+      "properties": {
+        "roomId": { "type": "string", "maxLength": 128 },
+        "roomName": { "type": "string", "maxLength": 120 },
+        "date": { "type": "string", "maxLength": 16 },
+        "slot": { "type": "string", "maxLength": 24 },
+        "purpose": { "type": "string", "maxLength": 200 },
+        "userUid": { "type": "string", "maxLength": 128 },
+        "userName": { "type": "string", "maxLength": 120 },
+        "status": { "type": "string", "enum": ["confirmed", "cancelled"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["roomId", "roomName", "date", "slot", "userUid", "userName", "status", "createdAt", "updatedAt"]
+    },
+    "DigitalResource": {
+      "title": "DigitalResource",
+      "description": "Open-access e-book, journal, audiobook, or reference link curated by the library",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 200 },
+        "author": { "type": "string", "maxLength": 150 },
+        "type": { "type": "string", "enum": ["E-Book", "Journal", "Audiobook", "Reference"] },
+        "category": { "type": "string", "maxLength": 80 },
+        "format": { "type": "string", "maxLength": 40 },
+        "url": { "type": "string", "maxLength": 2048 },
+        "description": { "type": "string", "maxLength": 800 },
+        "accessCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "author", "type", "category", "url", "accessCount", "createdAt", "updatedAt"]
+    },
+    "BookRequest": {
+      "title": "BookRequest",
+      "description": "Community book acquisition suggestion with upvotes and admin moderation status",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 200 },
+        "author": { "type": "string", "maxLength": 150 },
+        "isbn": { "type": "string", "maxLength": 32 },
+        "category": { "type": "string", "maxLength": 80 },
+        "reason": { "type": "string", "maxLength": 500 },
+        "requestedByUid": { "type": "string", "maxLength": 128 },
+        "requestedByName": { "type": "string", "maxLength": 120 },
+        "upvoterUids": { "type": "array", "items": { "type": "string" } },
+        "upvoteCount": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "approved", "ordered", "available", "declined"] },
+        "adminNote": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title",
+        "author",
+        "category",
+        "requestedByUid",
+        "requestedByName",
+        "upvoterUids",
+        "upvoteCount",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Loan": {
+      "title": "Loan",
+      "description": "Active or returned book loan record with due date, condition, receipt, and UPI payment state",
+      "type": "object",
+      "properties": {
+        "bookId": { "type": "string", "maxLength": 128 },
+        "bookTitle": { "type": "string", "maxLength": 200 },
+        "bookAuthor": { "type": "string", "maxLength": 150 },
+        "bookIsbn": { "type": "string", "maxLength": 32 },
+        "bookShelf": { "type": "string", "maxLength": 40 },
+        "bookCoverUrl": { "type": "string", "maxLength": 2048 },
+        "bookAccentColor": { "type": "string", "maxLength": 20 },
+        "borrowerUid": { "type": "string", "maxLength": 128 },
+        "borrowerName": { "type": "string", "maxLength": 120 },
+        "issuedByUid": { "type": "string", "maxLength": 128 },
+        "receiptCode": { "type": "string", "maxLength": 40 },
+        "issuedAt": { "type": "string", "format": "date-time" },
+        "dueDate": { "type": "string", "format": "date-time" },
+        "returnedAt": { "type": "string", "format": "date-time" },
+        "conditionOnReturn": { "type": "string", "enum": ["good", "minor_wear", "damaged", "lost"] },
+        "renewCount": { "type": "number" },
+        "status": { "type": "string", "enum": ["issued", "returned", "overdue"] },
+        "fineAmount": { "type": "number" },
+        "finePaid": { "type": "boolean" },
+        "paymentStatus": { "type": "string", "enum": ["none", "due", "pending_verification", "paid", "rejected"] },
+        "paymentRef": { "type": "string", "maxLength": 64 },
+        "paymentId": { "type": "string", "maxLength": 128 },
+        "paymentMethod": { "type": "string", "enum": ["upi", "cash", "card", ""] },
+        "notes": { "type": "string", "maxLength": 500 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "bookId",
+        "bookTitle",
+        "bookAuthor",
+        "borrowerUid",
+        "borrowerName",
+        "issuedByUid",
+        "issuedAt",
+        "dueDate",
+        "renewCount",
+        "status",
+        "fineAmount",
+        "finePaid",
+        "updatedAt"
+      ]
+    },
+    "Payment": {
+      "title": "Payment",
+      "description": "UPI or physical desk fine payment record with librarian verification state",
+      "type": "object",
+      "properties": {
+        "loanId": { "type": "string", "maxLength": 128 },
+        "bookId": { "type": "string", "maxLength": 128 },
+        "bookTitle": { "type": "string", "maxLength": 200 },
+        "payerUid": { "type": "string", "maxLength": 128 },
+        "payerName": { "type": "string", "maxLength": 120 },
+        "amount": { "type": "number" },
+        "method": { "type": "string", "enum": ["upi", "cash", "card"] },
+        "upiId": { "type": "string", "maxLength": 100 },
+        "utrRef": { "type": "string", "maxLength": 64 },
+        "status": { "type": "string", "enum": ["pending_verification", "verified", "rejected"] },
+        "rejectionReason": { "type": "string", "maxLength": 300 },
+        "verifiedByUid": { "type": "string", "maxLength": 128 },
+        "verifiedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "loanId",
+        "bookId",
+        "bookTitle",
+        "payerUid",
+        "payerName",
+        "amount",
+        "method",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LibrarySettings": {
+      "title": "LibrarySettings",
+      "description": "Library-wide circulation policies and UPI payment receiver configuration",
+      "type": "object",
+      "properties": {
+        "upiId": { "type": "string", "maxLength": 100 },
+        "payeeName": { "type": "string", "maxLength": 120 },
+        "upiConfigured": { "type": "boolean" },
+        "finePerDay": { "type": "number" },
+        "loanDurationDays": { "type": "number" },
+        "maxActiveLoans": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["upiId", "payeeName", "upiConfigured", "finePerDay", "loanDurationDays", "maxActiveLoans", "updatedAt"]
+    },
+    "Reservation": {
+      "title": "Reservation",
+      "description": "Hold queue request for a book that is currently unavailable",
+      "type": "object",
+      "properties": {
+        "bookId": { "type": "string", "maxLength": 128 },
+        "bookTitle": { "type": "string", "maxLength": 200 },
+        "bookAuthor": { "type": "string", "maxLength": 150 },
+        "userUid": { "type": "string", "maxLength": 128 },
+        "userName": { "type": "string", "maxLength": 120 },
+        "status": { "type": "string", "enum": ["waiting", "ready", "cancelled", "fulfilled"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["bookId", "bookTitle", "bookAuthor", "userUid", "userName", "status", "createdAt", "updatedAt"]
+    },
+    "ReadingListItem": {
+      "title": "ReadingListItem",
+      "description": "Personal saved bookmark entry owned by an authenticated member",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "bookId": { "type": "string", "maxLength": 128 },
+        "bookTitle": { "type": "string", "maxLength": 200 },
+        "bookAuthor": { "type": "string", "maxLength": 150 },
+        "bookCategory": { "type": "string", "maxLength": 80 },
+        "bookCoverUrl": { "type": "string", "maxLength": 2048 },
+        "bookAccentColor": { "type": "string", "maxLength": 20 },
+        "note": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "bookId", "bookTitle", "bookAuthor", "bookCategory", "createdAt", "updatedAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Member profile readable only by owner or admin",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "photoURL": { "type": "string", "maxLength": 2048 },
+        "role": { "type": "string", "enum": ["member", "admin"] },
+        "activeLoansCount": { "type": "number" },
+        "totalBorrowed": { "type": "number" },
+        "memberSince": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "role", "activeLoansCount", "totalBorrowed", "memberSince", "updatedAt"]
+    },
+    "UserPrivate": {
+      "title": "UserPrivate",
+      "description": "Private member contact details and membership code (owner or admin only)",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 320 },
+        "phone": { "type": "string", "maxLength": 30 },
+        "address": { "type": "string", "maxLength": 300 },
+        "membershipCode": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "membershipCode", "updatedAt"]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Audit log entry recorded by the server for library operations",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string", "maxLength": 128 },
+        "actorName": { "type": "string", "maxLength": 120 },
+        "action": { "type": "string", "maxLength": 80 },
+        "entityType": { "type": "string", "maxLength": 40 },
+        "entityId": { "type": "string", "maxLength": 128 },
+        "summary": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "actorName", "action", "entityType", "entityId", "summary", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/books/{bookId}": { "schema": "Book", "description": "Library book catalog (server-owned writes, authenticated reads)" },
+    "/reviews/{reviewId}": { "schema": "Review", "description": "Member book reviews and ratings (server-owned writes, authenticated reads)" },
+    "/rooms/{roomId}": { "schema": "StudyRoom", "description": "Library study rooms and pods (server-owned writes, authenticated reads)" },
+    "/room_bookings/{bookingId}": { "schema": "RoomBooking", "description": "Private study room reservations (server-owned writes, owner or admin reads)" },
+    "/digital_resources/{resId}": { "schema": "DigitalResource", "description": "Curated digital e-books, journals, and audiobooks (server-owned writes, authenticated reads)" },
+    "/requests/{requestId}": { "schema": "BookRequest", "description": "Book acquisition suggestions and upvotes (server-owned writes, authenticated reads)" },
+    "/loans/{loanId}": { "schema": "Loan", "description": "Book issue and return transactions (server-owned writes, borrower or admin reads)" },
+    "/payments/{paymentId}": { "schema": "Payment", "description": "UPI and desk fine payment records (server-owned writes, payer or admin reads)" },
+    "/settings/{settingId}": { "schema": "LibrarySettings", "description": "Library configuration and UPI receiver settings (server-owned writes, authenticated read of library doc)" },
+    "/reservations/{reservationId}": { "schema": "Reservation", "description": "Book hold queue requests (server-owned writes, owner or admin reads)" },
+    "/reading_list/{itemId}": { "schema": "ReadingListItem", "description": "Personal saved bookmarks managed directly by each member" },
+    "/users/{uid}": { "schema": "UserProfile", "description": "Member profile readable only by owner or admin" },
+    "/users_private/{uid}": { "schema": "UserPrivate", "description": "Private member contact PII readable only by the owner or admin" },
+    "/activity_logs/{logId}": { "schema": "ActivityLog", "description": "Server-written audit trail readable only by admin" }
+  }
+}

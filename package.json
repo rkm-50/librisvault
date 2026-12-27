@@ -1,0 +1,25 @@
+{
+  "name": "librisvault",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Full-stack library management system with modern check-in/out kiosk, UPI fine payments, holds, and member portal",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "firebase-admin": "^13.2.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.4.1",
+    "firebase": "^11.6.1",
+    "lucide-react": "^0.511.0",
+    "qrcode": "^1.5.4",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "vite": "^6.3.5"
+  }
+}
