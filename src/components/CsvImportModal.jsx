@@ -115,7 +115,7 @@ export default function CsvImportModal({ onClose, onImport }) {
   return (
     <Dialog open onClose={onClose} maxWidth="md" fullWidth>
       <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <Stack direction="row" spacing={1} alignItems="center">
+        <Stack direction="row" spacing={1} sx={{alignItems: 'center'}}>
           <TableChartOutlinedIcon color="primary" />
           <Typography variant="h6" sx={{ fontFamily: "'Fraunces', Georgia, serif", fontWeight: 600 }}>
             Bulk Import Books (CSV)
@@ -128,7 +128,7 @@ export default function CsvImportModal({ onClose, onImport }) {
 
       <DialogContent dividers>
         <Stack spacing={2}>
-          <Stack direction="row" justifyContent="space-between" alignItems="center" flexWrap="wrap" useFlexGap>
+          <Stack direction="row"    useFlexGap sx={{justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap'}}>
             <Typography variant="caption" color="text.secondary">
               Columns: <Box component="code" sx={{ fontFamily: "'JetBrains Mono', monospace" }}>title,author,isbn,category,shelfLocation,totalCopies</Box>
             </Typography>

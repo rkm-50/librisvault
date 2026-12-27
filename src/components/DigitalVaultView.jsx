@@ -120,7 +120,7 @@ export default function DigitalVaultView({ isAdmin, onNotify }) {
 
   return (
     <Stack spacing={3}>
-      <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} spacing={2}>
+      <Stack direction={{ xs: 'column', sm: 'row' }}   spacing={2} sx={{justifyContent: 'space-between', alignItems: { sm: 'center' }}}>
         <Box>
           <Typography variant="h4" sx={{ fontSize: { xs: '1.5rem', md: '1.85rem' } }}>Digital Vault</Typography>
           <Typography variant="body2" color="text.secondary">
@@ -134,8 +134,8 @@ export default function DigitalVaultView({ isAdmin, onNotify }) {
         )}
       </Stack>
 
-      <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} spacing={2}>
-        <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+      <Stack direction={{ xs: 'column', sm: 'row' }}   spacing={2} sx={{justifyContent: 'space-between', alignItems: { sm: 'center' }}}>
+        <Stack direction="row" spacing={1}  useFlexGap sx={{flexWrap: 'wrap'}}>
           {TYPES.map((t) => (
             <Chip
               key={t}
@@ -178,11 +178,11 @@ export default function DigitalVaultView({ isAdmin, onNotify }) {
           {visible.map((r) => (
             <Card key={r.id} variant="outlined" sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
               <CardContent sx={{ flex: 1 }}>
-                <Stack direction="row" justifyContent="space-between" alignItems="flex-start" sx={{ mb: 1.5 }}>
+                <Stack direction="row" sx={{justifyContent: 'space-between', alignItems: 'flex-start', mb: 1.5}}>
                   <Box sx={{ p: 1, borderRadius: 2, bgcolor: 'action.hover', display: 'inline-flex' }}>
                     {typeIcon(r.type)}
                   </Box>
-                  <Stack direction="row" spacing={0.5} alignItems="center">
+                  <Stack direction="row" spacing={0.5} sx={{alignItems: 'center'}}>
                     <Chip label={r.format} size="small" variant="outlined" />
                     {isAdmin && (
                       <IconButton size="small" color="error" aria-label="Delete resource" onClick={() => handleDelete(r)}>
@@ -205,7 +205,7 @@ export default function DigitalVaultView({ isAdmin, onNotify }) {
                 </Typography>
               </CardContent>
               <CardActions sx={{ px: 2, py: 1.5, borderTop: 1, borderColor: 'divider', justifyContent: 'space-between' }}>
-                <Stack direction="row" spacing={0.5} alignItems="center">
+                <Stack direction="row" spacing={0.5} sx={{alignItems: 'center'}}>
                   <VisibilityOutlinedIcon sx={{ fontSize: 15, color: 'text.secondary' }} />
                   <Typography variant="caption" color="text.secondary">{r.accessCount || 0} opens</Typography>
                 </Stack>

@@ -91,7 +91,7 @@ export default function BookDetailDrawer({
         >
           <CloseIcon fontSize="small" />
         </IconButton>
-        <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ position: 'absolute', bottom: 14, left: 20, right: 20 }}>
+        <Stack direction="row" sx={{justifyContent: 'space-between', alignItems: 'center', position: 'absolute', bottom: 14, left: 20, right: 20}}>
           <Chip label={`Shelf ${book.shelfLocation}`} size="small" sx={{ bgcolor: 'rgba(255,255,255,0.92)', color: '#1b2621' }} />
           <Chip
             icon={<StarIcon sx={{ fontSize: 15, color: '#d9a75c !important' }} />}
@@ -113,7 +113,7 @@ export default function BookDetailDrawer({
           by <Box component="strong" sx={{ color: 'text.primary' }}>{book.author}</Box>
         </Typography>
 
-        <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ mb: 2.5 }}>
+        <Stack direction="row" spacing={1}  useFlexGap sx={{flexWrap: 'wrap', mb: 2.5}}>
           <Chip
             label={available ? `${book.availableCopies} of ${book.totalCopies} available` : 'All copies checked out'}
             color={available ? 'success' : 'error'}

@@ -236,7 +236,7 @@ export default function SaasLandingView({
             : 'Multi-branch isolation, QR member cards, smart ISBN lookup, verified Razorpay & UPI fine collection, and audit-ready reports — launch in minutes.'}
         </Typography>
 
-        <Stack direction="row" spacing={1.5} flexWrap="wrap" useFlexGap sx={{ mb: 3 }}>
+        <Stack direction="row" spacing={1.5}  useFlexGap sx={{flexWrap: 'wrap', mb: 3}}>
           <Button
             variant="contained"
             color="secondary"
@@ -268,7 +268,7 @@ export default function SaasLandingView({
           )}
         </Stack>
 
-        <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+        <Stack direction="row" spacing={1}  useFlexGap sx={{flexWrap: 'wrap'}}>
           {featurePills.map((p) => (
             <Chip
               key={p.label}
@@ -329,7 +329,7 @@ export default function SaasLandingView({
                     <Typography variant="h6" sx={{ fontWeight: 700, fontSize: '1.08rem' }}>
                       {isHi ? plan.nameHi : plan.name}
                     </Typography>
-                    <Stack direction="row" spacing={0.75} alignItems="baseline" sx={{ mt: 0.75 }}>
+                    <Stack direction="row" spacing={0.75} sx={{alignItems: 'baseline', mt: 0.75}}>
                       <Typography variant="h4" sx={{ fontWeight: 700, fontSize: '1.6rem' }}>
                         {plan.price}
                       </Typography>
@@ -337,7 +337,7 @@ export default function SaasLandingView({
                         {isHi ? plan.periodHi : plan.period}
                       </Typography>
                     </Stack>
-                    <Stack direction="row" spacing={0.75} alignItems="center" sx={{ mt: 0.75 }}>
+                    <Stack direction="row" spacing={0.75} sx={{alignItems: 'center', mt: 0.75}}>
                       <GroupOutlinedIcon fontSize="small" color="action" />
                       <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
                         {isHi ? plan.membersHi : plan.members}
@@ -349,7 +349,7 @@ export default function SaasLandingView({
 
                   <Stack spacing={1} sx={{ flex: 1 }}>
                     {(isHi ? plan.featuresHi : plan.features).map((feat) => (
-                      <Stack key={feat} direction="row" spacing={1} alignItems="flex-start">
+                      <Stack key={feat} direction="row" spacing={1} sx={{alignItems: 'flex-start'}}>
                         <CheckCircleOutlineIcon color="primary" sx={{ fontSize: 17, mt: 0.15, flexShrink: 0 }} />
                         <Typography variant="body2" color="text.secondary" sx={{ fontSize: '0.84rem', lineHeight: 1.4 }}>
                           {feat}
@@ -400,21 +400,21 @@ export default function SaasLandingView({
               isHi ? 'कॉपी रिजर्वेशन, रिन्यूअल और डबल-इश्यू रोकथाम' : 'Reservations, renewals & zero double-issuing of copies',
               isHi ? 'डेटा बैकअप और डिजिटल कंटेंट राइट्स सुरक्षा' : 'Daily JSON snapshots & licensed cover/content rights',
             ].map((item) => (
-              <Stack key={item} direction="row" spacing={1} alignItems="center">
+              <Stack key={item} direction="row" spacing={1} sx={{alignItems: 'center'}}>
                 <CheckCircleOutlineIcon color="primary" fontSize="small" />
                 <Typography variant="body2">{item}</Typography>
               </Stack>
             ))}
           </Stack>
           <Divider />
-          <Stack direction="row" spacing={2} flexWrap="wrap" useFlexGap>
-            <Link component="button" type="button" variant="body2" fontWeight={600} onClick={() => onOpenLegal?.('privacy')}>
+          <Stack direction="row" spacing={2}  useFlexGap sx={{flexWrap: 'wrap'}}>
+            <Link component="button" type="button" variant="body2" sx={{ fontWeight: 600 }} onClick={() => onOpenLegal?.('privacy')}>
               {isHi ? 'प्राइवेसी व DPDP पॉलिसी' : 'Privacy & DPDP Policy'}
             </Link>
-            <Link component="button" type="button" variant="body2" fontWeight={600} onClick={() => onOpenLegal?.('terms')}>
+            <Link component="button" type="button" variant="body2" sx={{ fontWeight: 600 }} onClick={() => onOpenLegal?.('terms')}>
               {isHi ? 'शर्तें व कंटेंट राइट्स' : 'Terms & Content Rights'}
             </Link>
-            <Link component="button" type="button" variant="body2" fontWeight={600} onClick={() => onOpenLegal?.('refund')}>
+            <Link component="button" type="button" variant="body2" sx={{ fontWeight: 600 }} onClick={() => onOpenLegal?.('refund')}>
               {isHi ? 'रिफंड व रद्दीकरण पॉलिसी' : 'Refund & Cancellation'}
             </Link>
           </Stack>

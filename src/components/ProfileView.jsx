@@ -112,7 +112,7 @@ export default function ProfileView({
 
   return (
     <Stack spacing={3}>
-      <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} spacing={2}>
+      <Stack direction={{ xs: 'column', sm: 'row' }}   spacing={2} sx={{justifyContent: 'space-between', alignItems: { sm: 'center' }}}>
         <Box>
           <Typography variant="h4" sx={{ fontSize: { xs: '1.5rem', md: '1.85rem' } }}>
             Member Profile &amp; QR Card
@@ -140,8 +140,8 @@ export default function ProfileView({
             gap: 2.5,
           }}
         >
-          <Stack direction="row" justifyContent="space-between" alignItems="center">
-            <Stack direction="row" spacing={1} alignItems="center">
+          <Stack direction="row" sx={{justifyContent: 'space-between', alignItems: 'center'}}>
+            <Stack direction="row" spacing={1} sx={{alignItems: 'center'}}>
               <BookmarksOutlinedIcon sx={{ color: '#d9a75c' }} />
               <Typography variant="h6" sx={{ fontFamily: "'Fraunces', Georgia, serif", color: '#fff' }}>
                 LibrisVault
@@ -150,9 +150,9 @@ export default function ProfileView({
             <Chip label={cardCode} size="small" sx={{ bgcolor: 'rgba(255,255,255,0.14)', color: '#f3d49c', fontFamily: 'monospace' }} />
           </Stack>
 
-          <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={2}>
+          <Stack direction="row"   spacing={2} sx={{justifyContent: 'space-between', alignItems: 'center'}}>
             <Box sx={{ minWidth: 0 }}>
-              <Stack direction="row" spacing={1.25} alignItems="center" sx={{ mb: 1.5 }}>
+              <Stack direction="row" spacing={1.25} sx={{alignItems: 'center', mb: 1.5}}>
                 <Avatar src={user.photoURL || undefined} alt={form.displayName} sx={{ width: 48, height: 48, bgcolor: 'secondary.main' }}>
                   {(form.displayName || 'R')[0].toUpperCase()}
                 </Avatar>
@@ -178,7 +178,7 @@ export default function ProfileView({
           </Stack>
 
           <Box>
-            <Stack direction="row" justifyContent="space-between" sx={{ mb: 0.75 }}>
+            <Stack direction="row" sx={{justifyContent: 'space-between', mb: 0.75}}>
               <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.8)' }}>Borrowing Quota</Typography>
               <Typography variant="caption" sx={{ color: '#fff', fontWeight: 700 }}>{activeLoansCount} / {maxActiveLoans} Books</Typography>
             </Stack>
@@ -187,7 +187,7 @@ export default function ProfileView({
               value={quotaPct}
               sx={{ height: 8, borderRadius: 4, bgcolor: 'rgba(255,255,255,0.16)', '& .MuiLinearProgress-bar': { bgcolor: '#d9a75c' } }}
             />
-            <Stack direction="row" justifyContent="space-between" sx={{ mt: 1.5, opacity: 0.85 }}>
+            <Stack direction="row" sx={{justifyContent: 'space-between', mt: 1.5, opacity: 0.85}}>
               <Typography variant="caption">Lifetime borrowed: <strong>{profile?.totalBorrowed || 0}</strong></Typography>
               <Typography variant="caption">Pending fines: <strong>₹{unpaidFines}</strong></Typography>
             </Stack>
@@ -207,10 +207,10 @@ export default function ProfileView({
               flexWrap: 'wrap',
             }}
           >
-            <Stack direction="row" spacing={1.25} alignItems="center">
+            <Stack direction="row" spacing={1.25} sx={{alignItems: 'center'}}>
               <LocalOfferOutlinedIcon sx={{ color: '#f3d49c' }} />
               <Box>
-                <Stack direction="row" spacing={1} alignItems="center">
+                <Stack direction="row" spacing={1} sx={{alignItems: 'center'}}>
                   <Typography variant="subtitle2" sx={{ fontFamily: 'monospace', color: '#fff', fontWeight: 700 }}>
                     {couponCode}
                   </Typography>
@@ -310,7 +310,7 @@ export default function ProfileView({
 
       {user?.authMode === 'password' && (
         <Paper variant="outlined" sx={{ p: 3 }}>
-          <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 2 }}>
+          <Stack direction="row" spacing={1} sx={{alignItems: 'center', mb: 2}}>
             <LockOutlinedIcon color="primary" fontSize="small" />
             <Typography variant="h6" sx={{ fontFamily: "'Fraunces', Georgia, serif" }}>
               Change Password

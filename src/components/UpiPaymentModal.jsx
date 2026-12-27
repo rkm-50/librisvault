@@ -171,7 +171,7 @@ export default function UpiPaymentModal({ loan, settings, coupon, onClose, onSub
     <Dialog open onClose={onClose} maxWidth="xs" fullWidth>
       <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', pb: 1 }}>
         <Box>
-          <Stack direction="row" spacing={1} alignItems="center">
+          <Stack direction="row" spacing={1} sx={{alignItems: 'center'}}>
             <SmartphoneIcon color="primary" fontSize="small" />
             <Typography variant="h6" sx={{ fontFamily: "'Fraunces', Georgia, serif", fontWeight: 600 }}>
               Pay Fine
@@ -201,7 +201,7 @@ export default function UpiPaymentModal({ loan, settings, coupon, onClose, onSub
               </Typography>
               <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>{loan.bookTitle}</Typography>
             </Box>
-            <Stack direction="row" alignItems="center">
+            <Stack direction="row" sx={{alignItems: 'center'}}>
               <CurrencyRupeeIcon color="primary" />
               <Typography variant="h4" color="primary" sx={{ fontWeight: 700 }}>{amount.toFixed(0)}</Typography>
             </Stack>
@@ -209,8 +209,8 @@ export default function UpiPaymentModal({ loan, settings, coupon, onClose, onSub
 
           {couponApplicable > 0 && (
             <Paper variant="outlined" sx={{ p: 1.5, bgcolor: 'rgba(180,123,43,0.08)', borderColor: 'secondary.light' }}>
-              <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1}>
-                <Stack direction="row" spacing={1} alignItems="center">
+              <Stack direction="row"   spacing={1} sx={{justifyContent: 'space-between', alignItems: 'center'}}>
+                <Stack direction="row" spacing={1} sx={{alignItems: 'center'}}>
                   <LocalOfferOutlinedIcon color="secondary" fontSize="small" />
                   <Box>
                     <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>WELCOME10 (₹{couponBalance} left)</Typography>
@@ -240,7 +240,7 @@ export default function UpiPaymentModal({ loan, settings, coupon, onClose, onSub
             </Box>
           )}
 
-          <Stack alignItems="center" spacing={1.25}>
+          <Stack  spacing={1.25} sx={{alignItems: 'center'}}>
             <Paper
               variant="outlined"
               sx={{
@@ -259,7 +259,7 @@ export default function UpiPaymentModal({ loan, settings, coupon, onClose, onSub
               )}
             </Paper>
 
-            <Stack direction="row" spacing={1} alignItems="center">
+            <Stack direction="row" spacing={1} sx={{alignItems: 'center'}}>
               <Typography variant="body2" sx={{ fontFamily: "'JetBrains Mono', monospace", fontWeight: 600 }}>
                 {upiId}
               </Typography>
@@ -284,7 +284,7 @@ export default function UpiPaymentModal({ loan, settings, coupon, onClose, onSub
           <Divider />
 
           <Stack component="form" spacing={1.25} onSubmit={handleSubmit}>
-            <Stack direction="row" spacing={0.75} alignItems="center">
+            <Stack direction="row" spacing={0.75} sx={{alignItems: 'center'}}>
               <VerifiedUserOutlinedIcon color="primary" fontSize="small" />
               <Typography variant="caption" sx={{ fontWeight: 600 }}>
                 After paying via QR, enter your UTR / Reference ID:

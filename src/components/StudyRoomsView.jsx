@@ -94,7 +94,7 @@ export default function StudyRoomsView({ user, isAdmin, onSignIn, onNotify }) {
 
   return (
     <Stack spacing={3}>
-      <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} spacing={2}>
+      <Stack direction={{ xs: 'column', sm: 'row' }}   spacing={2} sx={{justifyContent: 'space-between', alignItems: { sm: 'center' }}}>
         <Box>
           <Typography variant="h4" sx={{ fontSize: { xs: '1.5rem', md: '1.85rem' } }}>
             Study Rooms &amp; Quiet Pods
@@ -103,7 +103,7 @@ export default function StudyRoomsView({ user, isAdmin, onSignIn, onNotify }) {
             Reserve solo focus desks, collaboration rooms, or media booths (up to 2 slots per day).
           </Typography>
         </Box>
-        <Stack direction="row" spacing={1} alignItems="center">
+        <Stack direction="row" spacing={1} sx={{alignItems: 'center'}}>
           <CalendarMonthIcon color="primary" />
           <TextField
             type="date"
@@ -130,12 +130,12 @@ export default function StudyRoomsView({ user, isAdmin, onSignIn, onNotify }) {
                 <Typography variant="h6" sx={{ fontFamily: "'Fraunces', Georgia, serif", fontWeight: 600 }}>
                   {room.name}
                 </Typography>
-                <Stack direction="row" spacing={2} sx={{ mt: 0.5, mb: 1.5 }} flexWrap="wrap">
-                  <Stack direction="row" spacing={0.5} alignItems="center">
+                <Stack direction="row" spacing={2} sx={{flexWrap: 'wrap', mt: 0.5, mb: 1.5}} >
+                  <Stack direction="row" spacing={0.5} sx={{alignItems: 'center'}}>
                     <LocationOnOutlinedIcon sx={{ fontSize: 15, color: 'text.secondary' }} />
                     <Typography variant="caption" color="text.secondary">{room.floor}</Typography>
                   </Stack>
-                  <Stack direction="row" spacing={0.5} alignItems="center">
+                  <Stack direction="row" spacing={0.5} sx={{alignItems: 'center'}}>
                     <GroupOutlinedIcon sx={{ fontSize: 15, color: 'text.secondary' }} />
                     <Typography variant="caption" color="text.secondary">Up to {room.capacity}</Typography>
                   </Stack>
@@ -145,13 +145,13 @@ export default function StudyRoomsView({ user, isAdmin, onSignIn, onNotify }) {
                   {room.description}
                 </Typography>
 
-                <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap sx={{ mb: 2 }}>
+                <Stack direction="row" spacing={0.75}  useFlexGap sx={{flexWrap: 'wrap', mb: 2}}>
                   {(room.amenities || []).map((a) => (
                     <Chip key={a} label={a} size="small" variant="outlined" sx={{ height: 24, fontSize: '0.72rem' }} />
                   ))}
                 </Stack>
 
-                <Stack direction="row" spacing={0.75} alignItems="center" sx={{ mb: 1 }}>
+                <Stack direction="row" spacing={0.75} sx={{alignItems: 'center', mb: 1}}>
                   <AccessTimeIcon sx={{ fontSize: 15, color: 'text.secondary' }} />
                   <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                     Time Slots for {date}

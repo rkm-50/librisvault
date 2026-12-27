@@ -114,7 +114,7 @@ export default function RequestsView({ user, isAdmin, onSignIn, onNotify }) {
 
   return (
     <Stack spacing={3}>
-      <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} spacing={2}>
+      <Stack direction={{ xs: 'column', sm: 'row' }}   spacing={2} sx={{justifyContent: 'space-between', alignItems: { sm: 'center' }}}>
         <Box>
           <Typography variant="h4" sx={{ fontSize: { xs: '1.5rem', md: '1.85rem' } }}>
             Book Requests &amp; Wishlist
@@ -149,7 +149,7 @@ export default function RequestsView({ user, isAdmin, onSignIn, onNotify }) {
             {items.map((item) => {
               const voted = user && (item.upvoterUids || []).includes(user.uid);
               return (
-                <Stack key={item.id} direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems={{ sm: 'center' }} sx={{ p: 2.25 }}>
+                <Stack key={item.id} direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{alignItems: { sm: 'center' }, p: 2.25}}>
                   <Button
                     variant={voted ? 'contained' : 'outlined'}
                     size="small"
@@ -162,7 +162,7 @@ export default function RequestsView({ user, isAdmin, onSignIn, onNotify }) {
                   </Button>
 
                   <Box sx={{ flex: 1, minWidth: 0 }}>
-                    <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
+                    <Stack direction="row" spacing={1}   useFlexGap sx={{alignItems: 'center', flexWrap: 'wrap'}}>
                       <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>{item.title}</Typography>
                       <Chip label={item.status} size="small" color={STATUS_COLOR[item.status] || 'default'} sx={{ textTransform: 'capitalize' }} />
                       <Chip label={item.category} size="small" variant="outlined" />
@@ -177,7 +177,7 @@ export default function RequestsView({ user, isAdmin, onSignIn, onNotify }) {
                     )}
                   </Box>
 
-                  <Stack direction="row" spacing={1} alignItems="center">
+                  <Stack direction="row" spacing={1} sx={{alignItems: 'center'}}>
                     {isAdmin && (
                       <TextField
                         select

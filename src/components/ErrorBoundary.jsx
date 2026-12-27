@@ -79,7 +79,7 @@ export default class ErrorBoundary extends React.Component {
             <Typography variant="body2" color="text.secondary" sx={{ mb: 3, lineHeight: 1.6 }}>
               The interface encountered an unexpected error. Your loans, holds, and reading list remain safe.
             </Typography>
-            <Stack direction="row" spacing={1.5} justifyContent="center" flexWrap="wrap">
+            <Stack direction="row" spacing={1.5} sx={{justifyContent: 'center', flexWrap: 'wrap'}}>
               <Button
                 variant="contained"
                 onClick={this.handleReload}

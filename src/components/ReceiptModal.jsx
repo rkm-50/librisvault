@@ -82,7 +82,7 @@ export default function ReceiptModal({ receipt, settings, onClose, onPayFineUpi 
               {settings.gstin ? `GSTIN: ${settings.gstin}` : ''}
             </Typography>
           )}
-          <Stack direction="row" spacing={0.75} justifyContent="center" alignItems="center" sx={{ mb: 2, color: '#1e6047' }}>
+          <Stack direction="row" spacing={0.75} sx={{justifyContent: 'center', alignItems: 'center', mb: 2, color: '#1e6047'}}>
             <CheckCircleOutlineIcon sx={{ fontSize: 16 }} />
             <Typography variant="caption" sx={{ fontWeight: 700, letterSpacing: '0.06em' }}>
               {isPayReceipt ? 'UPI / GATEWAY PAYMENT VERIFIED' : isOut ? 'CHECK-OUT CONFIRMATION' : 'CHECK-IN CONFIRMATION'}
@@ -108,7 +108,7 @@ export default function ReceiptModal({ receipt, settings, onClose, onPayFineUpi 
 
           <Stack spacing={1} sx={{ mb: 1.5 }}>
             {receipt.items.map((item, idx) => (
-              <Stack key={item.loanId || idx} direction="row" justifyContent="space-between" spacing={1}>
+              <Stack key={item.loanId || idx} direction="row"  spacing={1} sx={{justifyContent: 'space-between'}}>
                 <Box>
                   <Typography variant="body2" sx={{ fontWeight: 700, fontSize: '0.84rem' }}>{item.title}</Typography>
                   <Typography variant="caption" sx={{ color: '#53625b' }}>
@@ -123,15 +123,15 @@ export default function ReceiptModal({ receipt, settings, onClose, onPayFineUpi 
           {typeof receipt.subtotal === 'number' && receipt.subtotal > 0 && (
             <Paper variant="outlined" sx={{ p: 1.5, bgcolor: '#f6f3ed', mb: 1.5 }}>
               <Stack spacing={0.5}>
-                <Stack direction="row" justifyContent="space-between"><Typography variant="caption">Reading Fee Subtotal</Typography><Typography variant="caption">₹{receipt.subtotal}</Typography></Stack>
+                <Stack direction="row" sx={{justifyContent: 'space-between'}}><Typography variant="caption">Reading Fee Subtotal</Typography><Typography variant="caption">₹{receipt.subtotal}</Typography></Stack>
                 {Number(receipt.discountApplied || 0) > 0 && (
-                  <Stack direction="row" justifyContent="space-between" sx={{ color: '#1e6047' }}>
+                  <Stack direction="row" sx={{justifyContent: 'space-between', color: '#1e6047'}}>
                     <Typography variant="caption">Coupon ({receipt.couponCode || 'WELCOME10'})</Typography>
                     <Typography variant="caption">−₹{receipt.discountApplied}</Typography>
                   </Stack>
                 )}
                 <Divider />
-                <Stack direction="row" justifyContent="space-between"><Typography variant="body2" sx={{ fontWeight: 700 }}>Total Payable</Typography><Typography variant="body2" sx={{ fontWeight: 700 }}>₹{Number(receipt.netPayable ?? 0)}</Typography></Stack>
+                <Stack direction="row" sx={{justifyContent: 'space-between'}}><Typography variant="body2" sx={{ fontWeight: 700 }}>Total Payable</Typography><Typography variant="body2" sx={{ fontWeight: 700 }}>₹{Number(receipt.netPayable ?? 0)}</Typography></Stack>
               </Stack>
             </Paper>
           )}

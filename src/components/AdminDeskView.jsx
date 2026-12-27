@@ -319,7 +319,7 @@ export default function AdminDeskView({
 
   return (
     <Stack spacing={3} className="admin-print-area">
-      <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} spacing={2}>
+      <Stack direction={{ xs: 'column', sm: 'row' }}   spacing={2} sx={{justifyContent: 'space-between', alignItems: { sm: 'center' }}}>
         <Box>
           <Typography variant="h4" sx={{ fontSize: { xs: '1.5rem', md: '1.85rem' } }}>
             Librarian Overview &amp; Analytics
@@ -328,7 +328,7 @@ export default function AdminDeskView({
             Collection charts, CSV import/export, UPI verification queue, members, and policy settings.
           </Typography>
         </Box>
-        <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap className="no-print">
+        <Stack direction="row" spacing={1}  useFlexGap className="no-print" sx={{flexWrap: 'wrap'}}>
           <Button variant="outlined" size="small" startIcon={<RefreshIcon />} onClick={onRefresh} disabled={loading}>Refresh</Button>
           <Button variant="outlined" size="small" startIcon={<UploadFileIcon />} onClick={onOpenCsvImport}>Import CSV</Button>
           <Button variant="contained" size="small" startIcon={<AddIcon />} onClick={onOpenAddBook}>Add Book</Button>
@@ -351,7 +351,7 @@ export default function AdminDeskView({
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', md: 'repeat(3, 1fr)', xl: 'repeat(5, 1fr)' }, gap: 2 }}>
         {kpis.map((k) => (
           <Paper key={k.label} variant="outlined" sx={{ p: 2 }}>
-            <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1 }}>
+            <Stack direction="row" sx={{justifyContent: 'space-between', alignItems: 'center', mb: 1}}>
               <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                 {k.label}
               </Typography>
@@ -367,7 +367,7 @@ export default function AdminDeskView({
 
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 2.5 }}>
         <Paper variant="outlined" sx={{ p: 2.5 }}>
-          <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 2 }}>
+          <Stack direction="row" spacing={1} sx={{alignItems: 'center', mb: 2}}>
             <BarChartIcon color="primary" fontSize="small" />
             <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>Copies by Category</Typography>
           </Stack>
@@ -377,7 +377,7 @@ export default function AdminDeskView({
             ) : (
               analytics.categoryBreakdown.map((item) => (
                 <Box key={item.category}>
-                  <Stack direction="row" justifyContent="space-between" sx={{ mb: 0.5 }}>
+                  <Stack direction="row" sx={{justifyContent: 'space-between', mb: 0.5}}>
                     <Typography variant="caption" sx={{ fontWeight: 600 }}>{item.category}</Typography>
                     <Typography variant="caption" sx={{ fontWeight: 700 }}>{item.copies}</Typography>
                   </Stack>
@@ -389,7 +389,7 @@ export default function AdminDeskView({
         </Paper>
 
         <Paper variant="outlined" sx={{ p: 2.5 }}>
-          <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 2 }}>
+          <Stack direction="row" spacing={1} sx={{alignItems: 'center', mb: 2}}>
             <BookmarksOutlinedIcon color="secondary" fontSize="small" />
             <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>Most Borrowed Titles</Typography>
           </Stack>
@@ -399,7 +399,7 @@ export default function AdminDeskView({
             ) : (
               analytics.topBooks.map((item) => (
                 <Box key={item.id}>
-                  <Stack direction="row" justifyContent="space-between" sx={{ mb: 0.5 }}>
+                  <Stack direction="row" sx={{justifyContent: 'space-between', mb: 0.5}}>
                     <Typography variant="caption" noWrap sx={{ fontWeight: 600, maxWidth: 240 }}>{item.title}</Typography>
                     <Typography variant="caption" sx={{ fontWeight: 700 }}>{item.borrowedCount}</Typography>
                   </Stack>
@@ -416,7 +416,7 @@ export default function AdminDeskView({
           <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>Export Reports &amp; Backups</Typography>
           <Typography variant="caption" color="text.secondary">Download CSV spreadsheets, print PDF audit reports, or export a secure JSON snapshot.</Typography>
         </Box>
-        <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap className="no-print">
+        <Stack direction="row" spacing={1}  useFlexGap className="no-print" sx={{flexWrap: 'wrap'}}>
           <Button size="small" variant="outlined" startIcon={<DownloadIcon />} onClick={() => downloadCsv('librisvault-books.csv', overview?.exportBooks || [])}>Books CSV</Button>
           <Button size="small" variant="outlined" startIcon={<DownloadIcon />} onClick={() => downloadCsv('librisvault-loans.csv', overview?.exportLoans || [])}>Loans CSV</Button>
           <Button size="small" variant="outlined" startIcon={<DownloadIcon />} onClick={() => downloadCsv('librisvault-members.csv', overview?.members || [])}>Members CSV</Button>
@@ -436,8 +436,8 @@ export default function AdminDeskView({
       </Paper>
 
       <Paper variant="outlined">
-        <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ px: 2.5, py: 1.75, borderBottom: 1, borderColor: 'divider' }}>
-          <Stack direction="row" spacing={1} alignItems="center">
+        <Stack direction="row" sx={{justifyContent: 'space-between', alignItems: 'center', px: 2.5, py: 1.75, borderBottom: 1, borderColor: 'divider'}}>
+          <Stack direction="row" spacing={1} sx={{alignItems: 'center'}}>
             <ChatOutlinedIcon color="success" fontSize="small" />
             <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>Due &amp; Overdue Reminders</Typography>
           </Stack>
@@ -480,7 +480,7 @@ export default function AdminDeskView({
                       </TableCell>
                       <TableCell><strong>{loan.fineAmount > 0 ? `₹${loan.fineAmount}` : '—'}</strong></TableCell>
                       <TableCell align="right">
-                        <Stack direction="row" spacing={0.75} justifyContent="flex-end" flexWrap="wrap" useFlexGap>
+                        <Stack direction="row" spacing={0.75}   useFlexGap sx={{justifyContent: 'flex-end', flexWrap: 'wrap'}}>
                           {waUrl && <Button component="a" href={waUrl} target="_blank" rel="noopener noreferrer" size="small" variant="contained" startIcon={<ChatOutlinedIcon />}>WhatsApp</Button>}
                           {mailUrl && <Button component="a" href={mailUrl} size="small" variant="outlined" startIcon={<MailOutlineIcon />}>Email</Button>}
                           <Button size="small" variant="outlined" startIcon={<ContentCopyIcon />} onClick={() => handleCopyReminder(loan)}>
@@ -498,8 +498,8 @@ export default function AdminDeskView({
       </Paper>
 
       <Paper variant="outlined">
-        <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ px: 2.5, py: 1.75, borderBottom: 1, borderColor: 'divider' }}>
-          <Stack direction="row" spacing={1} alignItems="center">
+        <Stack direction="row" sx={{justifyContent: 'space-between', alignItems: 'center', px: 2.5, py: 1.75, borderBottom: 1, borderColor: 'divider'}}>
+          <Stack direction="row" spacing={1} sx={{alignItems: 'center'}}>
             <SmartphoneIcon color="secondary" fontSize="small" />
             <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>UPI &amp; Fine Payments Queue</Typography>
           </Stack>
@@ -543,7 +543,7 @@ export default function AdminDeskView({
                     </TableCell>
                     <TableCell align="right">
                       {p.status === 'pending_verification' ? (
-                        <Stack direction="row" spacing={0.75} justifyContent="flex-end">
+                        <Stack direction="row" spacing={0.75} sx={{justifyContent: 'flex-end'}}>
                           <Button size="small" variant="contained" startIcon={<CheckCircleOutlineIcon />} disabled={busyPayId === p.id} onClick={() => handleVerify(p.id, 'verify')}>Approve</Button>
                           <Button size="small" variant="outlined" color="error" startIcon={<CancelOutlinedIcon />} disabled={busyPayId === p.id} onClick={() => handleVerify(p.id, 'reject')}>Reject</Button>
                         </Stack>
@@ -560,8 +560,8 @@ export default function AdminDeskView({
       </Paper>
 
       <Paper variant="outlined">
-        <Stack direction="row" justifyContent="space-between" alignItems="center" flexWrap="wrap" useFlexGap sx={{ px: 2.5, py: 1.75, borderBottom: 1, borderColor: 'divider' }}>
-          <Stack direction="row" spacing={1} alignItems="center">
+        <Stack direction="row"    useFlexGap sx={{justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', px: 2.5, py: 1.75, borderBottom: 1, borderColor: 'divider'}}>
+          <Stack direction="row" spacing={1} sx={{alignItems: 'center'}}>
             <SettingsOutlinedIcon color="primary" fontSize="small" />
             <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>Library &amp; Payment Settings</Typography>
           </Stack>
@@ -582,7 +582,7 @@ export default function AdminDeskView({
             <TextField id="set-gstin" label="GSTIN (Optional)" size="small" fullWidth value={settingsForm.gstin} onChange={(e) => setSettingsForm((s) => ({ ...s, gstin: e.target.value.toUpperCase() }))} placeholder="22AAAAA0000A1Z5" slotProps={{ htmlInput: { maxLength: 15, style: { fontFamily: 'monospace' } } }} />
             <TextField id="set-addr" label="Library Address (Printed on Receipts)" size="small" fullWidth sx={{ gridColumn: { sm: 'span 2' } }} value={settingsForm.libraryAddress} onChange={(e) => setSettingsForm((s) => ({ ...s, libraryAddress: e.target.value }))} placeholder="e.g., 2nd Floor, Knowledge Hub, MG Road, Jaipur" />
           </Box>
-          <Stack direction="row" justifyContent="space-between" alignItems="center" flexWrap="wrap" useFlexGap sx={{ mt: 2 }}>
+          <Stack direction="row"    useFlexGap sx={{justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', mt: 2}}>
             <Typography variant="caption" color="text.secondary">Every UPI QR code and printable receipt updates immediately.</Typography>
             <Button type="submit" variant="contained" startIcon={<SaveOutlinedIcon />} disabled={savingSettings}>
               {savingSettings ? 'Saving…' : 'Save Settings'}
@@ -592,9 +592,9 @@ export default function AdminDeskView({
       </Paper>
 
       <Paper variant="outlined">
-        <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} spacing={1.5} sx={{ px: 2.5, py: 1.75, borderBottom: 1, borderColor: 'divider' }}>
+        <Stack direction={{ xs: 'column', sm: 'row' }}   spacing={1.5} sx={{justifyContent: 'space-between', alignItems: { sm: 'center' }, px: 2.5, py: 1.75, borderBottom: 1, borderColor: 'divider'}}>
           <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>Registered Members ({metrics.totalMembers})</Typography>
-          <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap alignItems="center">
+          <Stack direction="row" spacing={1}  useFlexGap sx={{flexWrap: 'wrap', alignItems: 'center'}}>
             <Button component="label" size="small" variant="outlined" startIcon={<UploadFileIcon />}>
               Import Members CSV
               <input
@@ -661,7 +661,7 @@ export default function AdminDeskView({
                 members.map((m) => (
                   <TableRow key={m.uid} hover>
                     <TableCell>
-                      <Stack direction="row" spacing={1.25} alignItems="center">
+                      <Stack direction="row" spacing={1.25} sx={{alignItems: 'center'}}>
                         <Avatar src={m.photoURL || undefined} sx={{ width: 32, height: 32, bgcolor: 'primary.main', fontSize: '0.8rem' }}>
                           {(m.displayName || 'R')[0].toUpperCase()}
                         </Avatar>
@@ -673,7 +673,7 @@ export default function AdminDeskView({
                     </TableCell>
                     <TableCell><Chip size="small" variant="outlined" label={m.membershipCode || '—'} sx={{ fontFamily: 'monospace' }} /></TableCell>
                     <TableCell>
-                      <Stack direction="row" spacing={0.75} alignItems="center">
+                      <Stack direction="row" spacing={0.75} sx={{alignItems: 'center'}}>
                         <Chip
                           size="small"
                           color={m.role === 'admin' ? 'warning' : m.role === 'librarian' ? 'success' : 'default'}
@@ -699,8 +699,8 @@ export default function AdminDeskView({
 
       {isSuperAdmin && (
         <Paper variant="outlined" sx={{ p: 2.5 }}>
-          <Stack direction="row" justifyContent="space-between" alignItems="center" flexWrap="wrap" useFlexGap sx={{ mb: 2 }}>
-            <Stack direction="row" spacing={1} alignItems="center">
+          <Stack direction="row"    useFlexGap sx={{justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', mb: 2}}>
+            <Stack direction="row" spacing={1} sx={{alignItems: 'center'}}>
               <BookmarksOutlinedIcon color="primary" fontSize="small" />
               <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>Multi-Library Branches ({libraries.length || 1})</Typography>
             </Stack>
@@ -715,7 +715,7 @@ export default function AdminDeskView({
                 const isCurrent = lib.id === activeLibraryId;
                 return (
                   <Paper key={lib.id} variant="outlined" sx={{ p: 1.75, borderColor: isCurrent ? 'primary.main' : 'divider', bgcolor: isCurrent ? 'action.hover' : undefined }}>
-                    <Stack direction="row" justifyContent="space-between" alignItems="center">
+                    <Stack direction="row" sx={{justifyContent: 'space-between', alignItems: 'center'}}>
                       <Chip size="small" variant="outlined" label={lib.code} sx={{ fontFamily: 'monospace' }} />
                       <Chip size="small" label={lib.institutionType} />
                     </Stack>
@@ -754,8 +754,8 @@ export default function AdminDeskView({
 
       {isSuperAdmin && (
         <Paper variant="outlined">
-          <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ px: 2.5, py: 1.75, borderBottom: 1, borderColor: 'divider' }}>
-            <Stack direction="row" spacing={1} alignItems="center">
+          <Stack direction="row" sx={{justifyContent: 'space-between', alignItems: 'center', px: 2.5, py: 1.75, borderBottom: 1, borderColor: 'divider'}}>
+            <Stack direction="row" spacing={1} sx={{alignItems: 'center'}}>
               <AutoAwesomeIcon color="primary" fontSize="small" />
               <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>SaaS Pilot Inquiries ({inquiries.length})</Typography>
             </Stack>
@@ -806,7 +806,7 @@ export default function AdminDeskView({
       )}
 
       <Paper variant="outlined">
-        <Stack direction="row" spacing={1} alignItems="center" sx={{ px: 2.5, py: 1.75, borderBottom: 1, borderColor: 'divider' }}>
+        <Stack direction="row" spacing={1} sx={{alignItems: 'center', px: 2.5, py: 1.75, borderBottom: 1, borderColor: 'divider'}}>
           <HistoryIcon color="primary" fontSize="small" />
           <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>Recent Desk Activity</Typography>
         </Stack>

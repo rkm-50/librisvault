@@ -130,7 +130,7 @@ export default function LoansView({
 
   return (
     <Stack spacing={3}>
-      <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} spacing={2}>
+      <Stack direction={{ xs: 'column', sm: 'row' }}   spacing={2} sx={{justifyContent: 'space-between', alignItems: { sm: 'center' }}}>
         <Box>
           <Typography variant="h4" sx={{ fontSize: { xs: '1.5rem', md: '1.85rem' } }}>
             {isAdmin ? 'Issue & Return Ledger' : 'My Borrowed Books'}
@@ -151,7 +151,7 @@ export default function LoansView({
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', lg: 'repeat(4, 1fr)' }, gap: 2 }}>
         {statCards.map((c) => (
           <Paper key={c.label} variant="outlined" sx={{ p: 2.25 }}>
-            <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1 }}>
+            <Stack direction="row" sx={{justifyContent: 'space-between', alignItems: 'center', mb: 1}}>
               <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                 {c.label}
               </Typography>
@@ -165,7 +165,7 @@ export default function LoansView({
         ))}
       </Box>
 
-      <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+      <Stack direction="row" spacing={1}  useFlexGap sx={{flexWrap: 'wrap'}}>
         {[
           { id: 'active', label: `Active (${counts.active})` },
           { id: 'overdue', label: `Overdue (${counts.overdue})` },
@@ -210,7 +210,7 @@ export default function LoansView({
                 return (
                   <TableRow key={loan.id} hover>
                     <TableCell>
-                      <Stack direction="row" spacing={1.5} alignItems="center">
+                      <Stack direction="row" spacing={1.5} sx={{alignItems: 'center'}}>
                         <Avatar variant="rounded" src={loan.bookCoverUrl || '/images/cover-fiction.jpg'} alt={loan.bookTitle} sx={{ width: 34, height: 46 }} />
                         <Box>
                           <Typography variant="body2" sx={{ fontWeight: 700 }}>{loan.bookTitle}</Typography>
@@ -249,7 +249,7 @@ export default function LoansView({
                     </TableCell>
                     <TableCell>
                       {loan.effectiveFine > 0 ? (
-                        <Stack spacing={0.5} alignItems="flex-start">
+                        <Stack spacing={0.5} sx={{alignItems: 'flex-start'}}>
                           {loan.finePaid ? (
                             <Chip size="small" color="success" label={`₹${loan.effectiveFine} Paid${loan.paymentMethod ? ` (${loan.paymentMethod.toUpperCase()})` : ''}`} />
                           ) : loan.paymentStatus === 'pending_verification' ? (
@@ -270,7 +270,7 @@ export default function LoansView({
                       )}
                     </TableCell>
                     <TableCell align="right">
-                      <Stack direction="row" spacing={0.75} justifyContent="flex-end" flexWrap="wrap" useFlexGap>
+                      <Stack direction="row" spacing={0.75}   useFlexGap sx={{justifyContent: 'flex-end', flexWrap: 'wrap'}}>
                         {loan.effectiveStatus === 'issued' && loan.renewCount < 2 && (
                           <Button size="small" variant="outlined" startIcon={<EventRepeatIcon />} disabled={isBusy} onClick={() => runRow(loan.id, () => onRenew(loan))}>
                             Renew

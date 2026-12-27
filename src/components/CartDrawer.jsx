@@ -120,7 +120,7 @@ export default function CartDrawer({
     >
       <Box sx={{ px: 2.5, py: 2, borderBottom: 1, borderColor: 'divider', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
         <Box sx={{ minWidth: 0 }}>
-          <Stack direction="row" spacing={1} alignItems="center">
+          <Stack direction="row" spacing={1} sx={{alignItems: 'center'}}>
             <ShoppingBagOutlinedIcon color="primary" fontSize="small" />
             <Typography variant="h6" sx={{ fontFamily: "'Fraunces', Georgia, serif", fontWeight: 600 }}>
               Your Cart
@@ -140,7 +140,7 @@ export default function CartDrawer({
 
       <Box sx={{ flex: 1, overflowY: 'auto', p: 2.5 }}>
         {items.length === 0 ? (
-          <Stack alignItems="center" textAlign="center" spacing={1.5} sx={{ py: 6, px: 2 }}>
+          <Stack   spacing={1.5} sx={{alignItems: 'center', textAlign: 'center', py: 6, px: 2}}>
             <Box
               sx={{
                 width: 56,
@@ -176,7 +176,7 @@ export default function CartDrawer({
         ) : (
           <Stack spacing={2.5}>
             <Box>
-              <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1.25 }}>
+              <Stack direction="row" sx={{justifyContent: 'space-between', alignItems: 'center', mb: 1.25}}>
                 <Typography variant="overline" color="text.secondary" sx={{ fontWeight: 700, letterSpacing: '0.06em' }}>
                   Cart Items ({items.length})
                 </Typography>
@@ -198,7 +198,7 @@ export default function CartDrawer({
                       <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block', mb: 0.75 }}>
                         {book.author}
                       </Typography>
-                      <Stack direction="row" justifyContent="space-between" alignItems="center">
+                      <Stack direction="row" sx={{justifyContent: 'space-between', alignItems: 'center'}}>
                         <Chip label={book.shelfLocation} size="small" variant="outlined" sx={{ height: 22, fontSize: '0.68rem' }} />
                         <Typography variant="subtitle2" color="primary" sx={{ fontWeight: 700 }}>
                           ₹{selectedDuration.fee}
@@ -255,11 +255,11 @@ export default function CartDrawer({
             </Box>
 
             <Paper variant="outlined" sx={{ p: 1.75, bgcolor: 'rgba(180,123,43,0.06)', borderColor: 'rgba(180,123,43,0.35)' }}>
-              <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1} sx={{ mb: 1.25 }}>
-                <Stack direction="row" spacing={1} alignItems="center">
+              <Stack direction="row"   spacing={1} sx={{justifyContent: 'space-between', alignItems: 'center', mb: 1.25}}>
+                <Stack direction="row" spacing={1} sx={{alignItems: 'center'}}>
                   <LocalOfferOutlinedIcon color="secondary" fontSize="small" />
                   <Box>
-                    <Stack direction="row" spacing={0.75} alignItems="center">
+                    <Stack direction="row" spacing={0.75} sx={{alignItems: 'center'}}>
                       <Typography variant="subtitle2" sx={{ fontWeight: 700, fontFamily: 'monospace' }}>
                         {couponCode}
                       </Typography>
@@ -318,13 +318,13 @@ export default function CartDrawer({
 
             <Paper variant="outlined" sx={{ p: 2 }}>
               <Stack spacing={1}>
-                <Stack direction="row" justifyContent="space-between">
+                <Stack direction="row" sx={{justifyContent: 'space-between'}}>
                   <Typography variant="body2" color="text.secondary">
                     Reading Fee ({items.length} × ₹{selectedDuration.fee})
                   </Typography>
                   <Typography variant="body2" sx={{ fontWeight: 600 }}>₹{summary.subtotal}</Typography>
                 </Stack>
-                <Stack direction="row" justifyContent="space-between">
+                <Stack direction="row" sx={{justifyContent: 'space-between'}}>
                   <Typography variant="body2" color="success.main">
                     Coupon Discount ({applyCoupon && summary.discount > 0 ? couponCode : 'none'})
                   </Typography>
@@ -333,7 +333,7 @@ export default function CartDrawer({
                   </Typography>
                 </Stack>
                 <Divider />
-                <Stack direction="row" justifyContent="space-between" alignItems="center">
+                <Stack direction="row" sx={{justifyContent: 'space-between', alignItems: 'center'}}>
                   <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>Total Payable</Typography>
                   <Typography variant="h6" color="primary" sx={{ fontWeight: 700 }}>₹{summary.total}</Typography>
                 </Stack>
@@ -381,7 +381,7 @@ export default function CartDrawer({
                     ? 'Place Free Order'
                     : 'Place Order & Pay'}
             </span>
-            <Stack direction="row" spacing={0.75} alignItems="center">
+            <Stack direction="row" spacing={0.75} sx={{alignItems: 'center'}}>
               <strong>₹{summary.total}</strong>
               <ArrowForwardIcon fontSize="small" />
             </Stack>

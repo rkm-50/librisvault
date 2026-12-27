@@ -68,7 +68,7 @@ export default function BookReviewsSection({ bookId, user, isAdmin, onSignIn, on
   return (
     <Box sx={{ mt: 3, pt: 2.5 }}>
       <Divider sx={{ mb: 2.25 }} />
-      <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1.5 }}>
+      <Stack direction="row" spacing={1} sx={{alignItems: 'center', mb: 1.5}}>
         <ChatBubbleOutlineIcon fontSize="small" color="primary" />
         <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
           Reader Reviews ({reviews.length})
@@ -76,7 +76,7 @@ export default function BookReviewsSection({ bookId, user, isAdmin, onSignIn, on
       </Stack>
 
       <Stack component="form" spacing={1.25} onSubmit={handleSubmit} sx={{ mb: 2 }}>
-        <Stack direction="row" spacing={1} alignItems="center">
+        <Stack direction="row" spacing={1} sx={{alignItems: 'center'}}>
           <Rating
             name="book-rating"
             value={rating}
@@ -111,12 +111,12 @@ export default function BookReviewsSection({ bookId, user, isAdmin, onSignIn, on
         ) : (
           reviews.map((r) => (
             <Paper key={r.id} variant="outlined" sx={{ p: 1.5 }}>
-              <Stack direction="row" justifyContent="space-between" alignItems="center">
-                <Stack direction="row" spacing={1} alignItems="center">
+              <Stack direction="row" sx={{justifyContent: 'space-between', alignItems: 'center'}}>
+                <Stack direction="row" spacing={1} sx={{alignItems: 'center'}}>
                   <Typography variant="subtitle2" sx={{ fontWeight: 700, fontSize: '0.84rem' }}>
                     {r.userName}
                   </Typography>
-                  <Stack direction="row" spacing={0.25} alignItems="center">
+                  <Stack direction="row" spacing={0.25} sx={{alignItems: 'center'}}>
                     <StarIcon sx={{ fontSize: 14, color: 'secondary.main' }} />
                     <Typography variant="caption" color="secondary" sx={{ fontWeight: 700 }}>
                       {r.rating}

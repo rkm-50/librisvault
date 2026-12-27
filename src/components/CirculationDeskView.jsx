@@ -267,7 +267,7 @@ export default function CirculationDeskView({
 
   return (
     <Stack spacing={3}>
-      <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} spacing={2}>
+      <Stack direction={{ xs: 'column', sm: 'row' }}   spacing={2} sx={{justifyContent: 'space-between', alignItems: { sm: 'center' }}}>
         <Box>
           <Typography variant="h4" sx={{ fontSize: { xs: '1.5rem', md: '1.85rem' } }}>
             Check-In &amp; Check-Out Kiosk
@@ -343,7 +343,7 @@ export default function CirculationDeskView({
       {mode === 'checkout' ? (
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: '1.35fr 1fr' }, gap: 2.5, alignItems: 'start' }}>
           <Paper variant="outlined">
-            <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ px: 2.5, py: 1.75, borderBottom: 1, borderColor: 'divider' }}>
+            <Stack direction="row" sx={{justifyContent: 'space-between', alignItems: 'center', px: 2.5, py: 1.75, borderBottom: 1, borderColor: 'divider'}}>
               <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
                 {scanInput ? 'Matching Books' : 'Available on Shelf'}
               </Typography>
@@ -359,7 +359,7 @@ export default function CirculationDeskView({
                   const inBag = bag.some((i) => i.id === book.id);
                   const avail = Number(book.availableCopies || 0) > 0;
                   return (
-                    <Stack key={book.id} direction="row" spacing={1.5} alignItems="center" sx={{ px: 2, py: 1.5 }}>
+                    <Stack key={book.id} direction="row" spacing={1.5} sx={{alignItems: 'center', px: 2, py: 1.5}}>
                       <Avatar variant="rounded" src={book.coverUrl || '/images/cover-fiction.jpg'} alt={book.title} sx={{ width: 38, height: 50 }} />
                       <Box sx={{ flex: 1, minWidth: 0 }}>
                         <Typography variant="body2" noWrap sx={{ fontWeight: 700 }}>{book.title}</Typography>
@@ -379,8 +379,8 @@ export default function CirculationDeskView({
           </Paper>
 
           <Paper variant="outlined">
-            <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ px: 2.5, py: 1.75, borderBottom: 1, borderColor: 'divider' }}>
-              <Stack direction="row" spacing={1} alignItems="center">
+            <Stack direction="row" sx={{justifyContent: 'space-between', alignItems: 'center', px: 2.5, py: 1.75, borderBottom: 1, borderColor: 'divider'}}>
+              <Stack direction="row" spacing={1} sx={{alignItems: 'center'}}>
                 <MenuBookIcon color="primary" fontSize="small" />
                 <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>Check-Out Bag</Typography>
               </Stack>
@@ -446,7 +446,7 @@ export default function CirculationDeskView({
                 ) : (
                   <Stack spacing={1}>
                     {bag.map((book) => (
-                      <Stack key={book.id} direction="row" justifyContent="space-between" alignItems="center">
+                      <Stack key={book.id} direction="row" sx={{justifyContent: 'space-between', alignItems: 'center'}}>
                         <Box sx={{ minWidth: 0 }}>
                           <Typography variant="body2" noWrap sx={{ fontWeight: 700 }}>{book.title}</Typography>
                           <Typography variant="caption" color="text.secondary" sx={{ fontFamily: 'monospace' }}>
@@ -487,7 +487,7 @@ export default function CirculationDeskView({
         </Box>
       ) : (
         <Paper variant="outlined">
-          <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ px: 2.5, py: 1.75, borderBottom: 1, borderColor: 'divider' }}>
+          <Stack direction="row" sx={{justifyContent: 'space-between', alignItems: 'center', px: 2.5, py: 1.75, borderBottom: 1, borderColor: 'divider'}}>
             <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>Active Loans Ready for Check-In</Typography>
             <Typography variant="caption" color="text.secondary">{activeLoansList.length} active</Typography>
           </Stack>
@@ -508,7 +508,7 @@ export default function CirculationDeskView({
                   >
                     <Avatar variant="rounded" src={loan.bookCoverUrl || '/images/cover-fiction.jpg'} alt={loan.bookTitle} sx={{ width: 48, height: 64 }} />
                     <Box sx={{ flex: 1, minWidth: 0 }}>
-                      <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
+                      <Stack direction="row" spacing={1}   useFlexGap sx={{alignItems: 'center', flexWrap: 'wrap'}}>
                         <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>{loan.bookTitle}</Typography>
                         {loan.isOverdue ? (
                           <Chip size="small" color="error" icon={<WarningAmberIcon />} label={`${loan.overdueDays}d overdue · ₹${loan.effectiveFine}`} />
@@ -524,7 +524,7 @@ export default function CirculationDeskView({
                           : '—'}
                       </Typography>
 
-                      <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap sx={{ mt: 1 }}>
+                      <Stack direction="row" spacing={1}   useFlexGap sx={{alignItems: 'center', flexWrap: 'wrap', mt: 1}}>
                         {CONDITION_OPTIONS.map((opt) => (
                           <Chip
                             key={opt.id}

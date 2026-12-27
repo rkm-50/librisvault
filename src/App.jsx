@@ -1116,7 +1116,7 @@ export default function App() {
         color: '#f4f1ea',
       }}
     >
-      <Stack direction="row" spacing={1.5} alignItems="center" sx={{ px: 2.25, py: 2.25 }}>
+      <Stack direction="row" spacing={1.5} sx={{alignItems: 'center', px: 2.25, py: 2.25}}>
         <Box
           sx={{
             width: 38,
@@ -1267,7 +1267,7 @@ export default function App() {
       <Divider sx={{ borderColor: 'rgba(255,255,255,0.1)' }} />
       <Box sx={{ p: 1.75 }}>
         {user ? (
-          <Stack direction="row" spacing={1.25} alignItems="center">
+          <Stack direction="row" spacing={1.25} sx={{alignItems: 'center'}}>
             <Avatar src={user.photoURL || undefined} sx={{ width: 34, height: 34, bgcolor: '#b47b2b', fontSize: '0.85rem' }}>
               {(profile?.displayName || user.displayName || 'R')[0].toUpperCase()}
             </Avatar>
@@ -1351,7 +1351,7 @@ export default function App() {
 
               <Box sx={{ flex: 1, display: { xs: 'none', md: 'block' } }} />
 
-              <Stack direction="row" spacing={1} alignItems="center">
+              <Stack direction="row" spacing={1} sx={{alignItems: 'center'}}>
                 <Button
                   size="small"
                   variant="outlined"
@@ -1361,7 +1361,7 @@ export default function App() {
                     try { localStorage.setItem('lv_lang', next); } catch {}
                   }}
                   aria-label="Switch language between English and Hindi"
-                  sx={{ minWidth: 42, px: 1, py: 0.6, fontSize: '0.76rem' }}
+                  sx={{ minWidth: 42, px: 1, py: 0.6, fontSize: '0.76rem', color: 'text.primary', borderColor: 'divider' }}
                 >
                   {isHi ? 'EN' : 'हिं'}
                 </Button>
@@ -1463,7 +1463,7 @@ export default function App() {
                         : 'Add books to your cart like an online bookstore, apply your ₹10 welcome coupon, reserve study pods & pay dues via Razorpay or UPI.'}
                     </Typography>
 
-                    <Stack direction="row" spacing={1.25} flexWrap="wrap" useFlexGap sx={{ mb: 3 }}>
+                    <Stack direction="row" spacing={1.25}  useFlexGap sx={{flexWrap: 'wrap', mb: 3}}>
                       <Button variant="contained" color="secondary" startIcon={<ShoppingBagOutlinedIcon />} onClick={() => setShowCart(true)}>
                         {isHi ? 'कार्ट खोलें' : 'Open Cart'}{cartItems.length > 0 ? ` (${cartItems.length})` : ''}
                       </Button>
@@ -1485,7 +1485,7 @@ export default function App() {
                       </Button>
                     </Stack>
 
-                    <Stack direction="row" spacing={{ xs: 2.5, sm: 4 }} flexWrap="wrap">
+                    <Stack direction="row" spacing={{ xs: 2.5, sm: 4 }} sx={{flexWrap: 'wrap'}}>
                       {[
                         { val: Number(stats.totalTitles || 0).toLocaleString('en-IN'), lbl: 'Titles' },
                         { val: Number(stats.availableCopies || 0).toLocaleString('en-IN'), lbl: 'Available' },
@@ -1505,8 +1505,8 @@ export default function App() {
                   </Box>
                 </Paper>
 
-                <Stack direction={{ xs: 'column', md: 'row' }} justifyContent="space-between" alignItems={{ md: 'center' }} spacing={1.5}>
-                  <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap role="tablist" aria-label="Filter by category">
+                <Stack direction={{ xs: 'column', md: 'row' }}   spacing={1.5} sx={{justifyContent: 'space-between', alignItems: { md: 'center' }}}>
+                  <Stack direction="row" spacing={0.75}  useFlexGap role="tablist" aria-label="Filter by category" sx={{flexWrap: 'wrap'}}>
                     {CATEGORIES.map((cat) => (
                       <Chip
                         key={cat}
@@ -1518,7 +1518,7 @@ export default function App() {
                     ))}
                   </Stack>
 
-                  <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
+                  <Stack direction="row" spacing={1} sx={{alignItems: 'center', flexWrap: 'wrap'}}>
                     <TextField
                       select
                       size="small"
@@ -1572,7 +1572,7 @@ export default function App() {
                     <Typography variant="body2" color="text.secondary" sx={{ mb: 2.5 }}>
                       Try clearing your search or suggest this book for acquisition.
                     </Typography>
-                    <Stack direction="row" spacing={1.25} justifyContent="center" flexWrap="wrap">
+                    <Stack direction="row" spacing={1.25} sx={{justifyContent: 'center', flexWrap: 'wrap'}}>
                       <Button variant="outlined" onClick={() => { setSearchQuery(''); setCategoryFilter('All'); setAvailabilityFilter('all'); }}>
                         Reset Filters
                       </Button>
@@ -1583,7 +1583,7 @@ export default function App() {
                   </Paper>
                 ) : (
                   <>
-                    <Stack direction="row" spacing={1.5} alignItems="center" flexWrap="wrap">
+                    <Stack direction="row" spacing={1.5} sx={{alignItems: 'center', flexWrap: 'wrap'}}>
                       <Typography variant="body2" color="text.secondary">
                         <Box component="strong" sx={{ color: 'text.primary' }}>{filteredBooks.length.toLocaleString('en-IN')}</Box>{' '}
                         {filteredBooks.length === 1 ? 'title' : 'titles'}
@@ -1624,7 +1624,7 @@ export default function App() {
                                 <Box sx={{ position: 'relative', aspectRatio: '4 / 3.1', overflow: 'hidden', bgcolor: 'action.hover' }}>
                                   <BookCover src={book.coverUrl} alt={book.title} category={book.category} size="sm" />
                                   <Box sx={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(16,24,20,0.2) 0%, transparent 45%)' }} />
-                                  <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ position: 'absolute', top: 10, left: 10, right: 10 }}>
+                                  <Stack direction="row" sx={{justifyContent: 'space-between', alignItems: 'center', position: 'absolute', top: 10, left: 10, right: 10}}>
                                     <Chip label={book.shelfLocation} size="small" sx={{ height: 22, fontSize: '0.68rem', bgcolor: 'rgba(255,255,255,0.92)', color: '#1b2621' }} />
                                     <IconButton
                                       size="small"
@@ -1667,17 +1667,17 @@ export default function App() {
 
                                   <Box sx={{ mt: 'auto' }}>
                                     <Divider sx={{ mb: 1 }} />
-                                    <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1.25 }}>
+                                    <Stack direction="row" sx={{justifyContent: 'space-between', alignItems: 'center', mb: 1.25}}>
                                       <Typography variant="caption" color={available ? 'success.main' : 'error.main'} sx={{ fontWeight: 700 }}>
                                         ● {available ? `${book.availableCopies} left` : 'Out of stock'}
                                       </Typography>
-                                      <Stack direction="row" spacing={0.35} alignItems="center">
+                                      <Stack direction="row" spacing={0.35} sx={{alignItems: 'center'}}>
                                         <StarIcon sx={{ fontSize: 14, color: 'secondary.main' }} />
                                         <Typography variant="caption" sx={{ fontWeight: 700 }}>{Number(book.rating || 4.5).toFixed(1)}</Typography>
                                       </Stack>
                                     </Stack>
 
-                                    <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1}>
+                                    <Stack direction="row"   spacing={1} sx={{justifyContent: 'space-between', alignItems: 'center'}}>
                                       <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
                                         ₹20<Typography component="span" variant="caption" color="text.secondary">/14d</Typography>
                                       </Typography>
@@ -1712,7 +1712,7 @@ export default function App() {
                           })}
                         </Box>
 
-                        <Stack alignItems="center" spacing={1.25} sx={{ pt: 2 }}>
+                        <Stack  spacing={1.25} sx={{alignItems: 'center', pt: 2}}>
                           <Typography variant="caption" color="text.secondary">
                             Showing {visibleBooks.length.toLocaleString('en-IN')} of {filteredBooks.length.toLocaleString('en-IN')} books
                           </Typography>
@@ -1744,7 +1744,7 @@ export default function App() {
                                 return (
                                   <TableRow key={book.id} hover onClick={() => setSelectedBook(book)} sx={{ cursor: 'pointer' }}>
                                     <TableCell>
-                                      <Stack direction="row" spacing={1.5} alignItems="center">
+                                      <Stack direction="row" spacing={1.5} sx={{alignItems: 'center'}}>
                                         <Box
                                           component="img"
                                           src={book.coverUrl || '/images/cover-fiction.jpg'}
@@ -1776,7 +1776,7 @@ export default function App() {
                           </Table>
                         </TableContainer>
 
-                        <Stack alignItems="center" spacing={1.25} sx={{ pt: 2 }}>
+                        <Stack  spacing={1.25} sx={{alignItems: 'center', pt: 2}}>
                           <Typography variant="caption" color="text.secondary">
                             Showing {visibleBooks.length.toLocaleString('en-IN')} of {filteredBooks.length.toLocaleString('en-IN')} books
                           </Typography>
@@ -1887,7 +1887,7 @@ export default function App() {
                                 </TableCell>
                                 <TableCell>{reqDate}</TableCell>
                                 <TableCell align="right">
-                                  <Stack direction="row" spacing={0.75} justifyContent="flex-end">
+                                  <Stack direction="row" spacing={0.75} sx={{justifyContent: 'flex-end'}}>
                                     {r.status === 'ready' && (
                                       <Button size="small" variant="contained" onClick={() => handleFulfillHold(r)}>Claim &amp; Borrow</Button>
                                     )}
@@ -1943,7 +1943,7 @@ export default function App() {
                           sx={{ width: 68, height: 96, borderRadius: 1.5, objectFit: 'cover', flexShrink: 0 }}
                         />
                         <Stack spacing={1} sx={{ flex: 1, minWidth: 0 }}>
-                          <Stack direction="row" justifyContent="space-between" alignItems="flex-start">
+                          <Stack direction="row" sx={{justifyContent: 'space-between', alignItems: 'flex-start'}}>
                             <Box sx={{ minWidth: 0 }}>
                               <Typography variant="overline" color="secondary" sx={{ fontWeight: 700, fontSize: '0.65rem' }}>
                                 {item.bookCategory}
@@ -2039,7 +2039,7 @@ export default function App() {
               <Typography variant="caption" color="text.secondary">
                 © {new Date().getFullYear()} {settings?.payeeName || 'LibrisVault Library'} · Built with React &amp; Material UI
               </Typography>
-              <Stack direction="row" spacing={2} flexWrap="wrap">
+              <Stack direction="row" spacing={2} sx={{flexWrap: 'wrap'}}>
                 <Link component="button" type="button" variant="caption" color="text.secondary" underline="hover" onClick={() => setLegalSection('privacy')}>Privacy</Link>
                 <Link component="button" type="button" variant="caption" color="text.secondary" underline="hover" onClick={() => setLegalSection('terms')}>Borrowing Terms</Link>
                 <Link component="button" type="button" variant="caption" color="text.secondary" underline="hover" onClick={() => setLegalSection('refund')}>Refund Policy</Link>
