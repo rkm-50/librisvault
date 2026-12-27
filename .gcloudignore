@@ -26,3 +26,11 @@ coverage/
 *.zip
 !dist/librisvault-project.zip
 /test/
+/.gitconfig
+/.local/
+/.gemini/
+/.npm/
+/.firebaserc
+/rkm-50/
+/librisvault/
+

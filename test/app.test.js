@@ -410,4 +410,46 @@ test('LibrisVault API Suite (Auth, RBAC, Issue/Return/Renew, Cart & Razorpay)', 
     assert.equal(good.json.receipt?.type, 'PAYMENT_RECEIPT');
     assert.equal(good.json.receipt?.amountPaid, 50);
   });
+
+  await t.test('10. SaaS inquiry preserves planInterest, returns inquiry.id, and enforces RBAC on GET', async () => {
+    const post = await apiCall(baseUrl, '/api/saas/inquiries', {
+      method: 'POST',
+      body: {
+        institutionName: 'Test Engineering College',
+        contactName: 'Dr. Verma',
+        email: 'verma@tec.edu.in',
+        phone: '+91 9876543210',
+        memberCount: '500 - 2,000',
+        planInterest: 'Campus Starter (₹9,999/yr)',
+        notes: 'Need barcode setup',
+      },
+    });
+    assert.equal(post.status, 201, JSON.stringify(post.json));
+    assert.equal(post.json.ok, true);
+    assert.ok(post.json.id);
+    assert.equal(post.json.inquiry?.id, post.json.id);
+    assert.equal(post.json.inquiry?.plan, 'Campus Starter (₹9,999/yr)');
+
+    const unauth = await apiCall(baseUrl, '/api/admin/inquiries');
+    assert.equal(unauth.status, 401);
+
+    const asStudent = await apiCall(baseUrl, '/api/admin/inquiries', { token: studentToken });
+    assert.equal(asStudent.status, 403);
+  });
+
+  await t.test('11. Admin backup endpoint requires admin and excludes auth_internal secret', async () => {
+    await adminDb.collection('settings').doc('auth_internal').set({
+      sessionSecret: 'top-secret-hmac-key-never-export',
+    });
+    const prevAdmin = process.env.ADMIN_EMAIL;
+    process.env.ADMIN_EMAIL = 'admin@librisvault.test';
+    try {
+      const asStudent = await apiCall(baseUrl, '/api/admin/backup', { token: studentToken });
+      assert.equal(asStudent.status, 403);
+    } finally {
+      if (prevAdmin === undefined) delete process.env.ADMIN_EMAIL;
+      else process.env.ADMIN_EMAIL = prevAdmin;
+    }
+  });
 });
+

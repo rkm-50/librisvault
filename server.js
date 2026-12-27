@@ -160,7 +160,6 @@ async function ensureBookExistsInFirestore(bookId) {
   return true;
 }
 
-const DEFAULT_LIBRARY_ID = 'lib-default';
 const settingsCacheByLib = new Map();
 const SETTINGS_CACHE_TTL_MS = 60 * 1000;
 let defaultLibraryEnsured = false;
@@ -259,11 +258,6 @@ async function logActivity({ actorUid, actorName, action, entityType, entityId, 
   }
 }
 
-function makeMembershipCode(uid) {
-  const hash = uid.replace(/[^a-zA-Z0-9]/g, '').slice(0, 6).toUpperCase();
-  return `LV-${hash || 'MEMBER'}`;
-}
-
 const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
@@ -351,10 +345,11 @@ const rateBuckets = new Map();
 function checkRateLimit(req, res, next) {
   if (!req.path.startsWith('/api/') || req.path === '/api/health') return next();
   const isAuth = req.path.startsWith('/api/auth/');
+  const isInquiry = req.path === '/api/saas/inquiries';
   const isWrite = req.method !== 'GET' && req.method !== 'HEAD' && req.method !== 'OPTIONS';
-  const limit = isAuth ? 15 : isWrite ? RATE_LIMIT_WRITE : RATE_LIMIT_READ;
+  const limit = isInquiry ? 5 : isAuth ? 15 : isWrite ? RATE_LIMIT_WRITE : RATE_LIMIT_READ;
   const ip = req.ip || req.socket?.remoteAddress || 'unknown';
-  const key = `${isAuth ? 'a' : isWrite ? 'w' : 'r'}:${ip}`;
+  const key = `${isInquiry ? 'q' : isAuth ? 'a' : isWrite ? 'w' : 'r'}:${ip}`;
   const now = Date.now();
 
   if (rateBuckets.size > 5000) {
@@ -522,7 +517,7 @@ app.post('/api/auth/register', async (req, res) => {
       tx.set(adminDb.collection('users').doc(uid), {
         displayName: name,
         photoURL: '',
-        role: 'member',
+        role: 'student',
         activeLoansCount: 0,
         totalBorrowed: 0,
         memberSince: now,
@@ -2242,16 +2237,6 @@ app.post(
 });
 
 // ==================== RAZORPAY GATEWAY (OPTIONAL, AUTO-ENABLES WITH ENV KEYS) ====================
-function safeTimingEqualHex(expectedHex, receivedHex) {
-  try {
-    const a = Buffer.from(String(expectedHex || ''), 'hex');
-    const b = Buffer.from(String(receivedHex || ''), 'hex');
-    if (a.length === 0 || a.length !== b.length) return false;
-    return crypto.timingSafeEqual(a, b);
-  } catch {
-    return false;
-  }
-}
 
 async function settleRazorpayPayment({ orderId, paymentId, loanIdHint = '', source = 'verify', actorUid = 'system', actorName = 'Razorpay' }) {
   const payDocId = `rzp_${orderId}`;
@@ -3258,14 +3243,14 @@ app.post('/api/saas/inquiries', async (req, res) => {
       ? req.body.institutionType
       : 'College';
     const memberCount = cleanString(req.body?.memberCount || '100-500', 40);
-    const plan = cleanString(req.body?.plan || 'Free Trial', 40);
+    const plan = cleanString(req.body?.planInterest || req.body?.plan || 'Free Trial', 80);
     const notes = cleanString(req.body?.notes || '', 600);
 
     if (!institutionName || !contactName || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return res.status(400).json({ error: 'Please provide institution name, contact name, and a valid email.' });
     }
     const now = Timestamp.now();
-    const ref = await adminDb.collection('saas_inquiries').add({
+    const docData = {
       institutionName,
       contactName,
       email,
@@ -3273,10 +3258,12 @@ app.post('/api/saas/inquiries', async (req, res) => {
       institutionType,
       memberCount,
       plan,
+      planInterest: plan,
       notes,
       status: 'new',
       createdAt: now,
-    });
+    };
+    const ref = await adminDb.collection('saas_inquiries').add(docData);
     await logActivity({
       actorUid: 'public-lead',
       actorName: contactName,
@@ -3285,7 +3272,11 @@ app.post('/api/saas/inquiries', async (req, res) => {
       entityId: ref.id,
       summary: `Pilot request from ${institutionName} (${institutionType}, ${plan})`,
     });
-    res.status(201).json({ ok: true, id: ref.id });
+    res.status(201).json({
+      ok: true,
+      id: ref.id,
+      inquiry: { id: ref.id, ...docData, createdAt: serializeTs(now) },
+    });
   } catch (err) {
     console.error('POST /api/saas/inquiries failed:', err.message);
     res.status(500).json({ error: 'Unable to submit inquiry right now.' });
@@ -3297,6 +3288,7 @@ app.get('/api/admin/inquiries', requireAuth, requireAdmin, async (_req, res) => 
     const snap = await adminDb.collection('saas_inquiries').orderBy('createdAt', 'desc').limit(50).get();
     const inquiries = snap.docs.map((d) => {
       const q = d.data();
+      const planVal = q.planInterest || q.plan || 'Free Trial';
       return {
         id: d.id,
         institutionName: q.institutionName || '',
@@ -3305,7 +3297,8 @@ app.get('/api/admin/inquiries', requireAuth, requireAdmin, async (_req, res) => 
         phone: q.phone || '',
         institutionType: q.institutionType || 'College',
         memberCount: q.memberCount || '',
-        plan: q.plan || '',
+        plan: planVal,
+        planInterest: planVal,
         notes: q.notes || '',
         status: q.status || 'new',
         createdAt: serializeTs(q.createdAt),
@@ -3345,7 +3338,11 @@ app.get('/api/admin/backup', requireAuth, requireAdmin, async (req, res) => {
     await Promise.all(
       collections.map(async (name) => {
         const snap = await adminDb.collection(name).get();
-        data[name] = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        const docs =
+          name === 'settings'
+            ? snap.docs.filter((d) => d.id !== 'auth_internal')
+            : snap.docs;
+        data[name] = docs.map((d) => ({ id: d.id, ...d.data() }));
       })
     );
     const stamp = new Date().toISOString().replace(/[:.]/g, '-');
@@ -4058,7 +4055,10 @@ app.use(
   '/assets',
   express.static(path.join(distDir, 'assets'), { maxAge: '365d', immutable: true })
 );
-app.use('/images', express.static(path.join(__dirname, 'public', 'images'), { maxAge: '7d' }));
+const imagesDir = fs.existsSync(path.join(distDir, 'images'))
+  ? path.join(distDir, 'images')
+  : path.join(__dirname, 'public', 'images');
+app.use('/images', express.static(imagesDir, { maxAge: '7d' }));
 app.use(
   express.static(distDir, {
     maxAge: '1h',

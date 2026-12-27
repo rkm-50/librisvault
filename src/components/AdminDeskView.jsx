@@ -314,8 +314,19 @@ export default function AdminDeskView({
     }
   }
 
+  function handlePrintAuditReport() {
+    document.body.classList.add('printing-audit');
+    const cleanup = () => {
+      document.body.classList.remove('printing-audit');
+      window.removeEventListener('afterprint', cleanup);
+    };
+    window.addEventListener('afterprint', cleanup);
+    window.print();
+    setTimeout(cleanup, 1500);
+  }
+
   return (
-    <div>
+    <div className="admin-print-area">
       <div className="page-header">
         <div>
           <h1>Librarian Overview &amp; Analytics</h1>
@@ -495,7 +506,7 @@ export default function AdminDeskView({
           <button
             type="button"
             className="btn btn-secondary btn-sm no-print"
-            onClick={() => window.print()}
+            onClick={handlePrintAuditReport}
           >
             <Printer size={14} /> Print Audit Report (PDF)
           </button>
@@ -1037,7 +1048,7 @@ export default function AdminDeskView({
                         <div className="table-secondary">{inq.email}{inq.phone ? ` · ${inq.phone}` : ''}</div>
                       </td>
                       <td>
-                        <span className="badge badge-neutral">{inq.planInterest}</span>
+                        <span className="badge badge-neutral">{inq.plan || inq.planInterest || 'Free Trial'}</span>
                         <div className="table-secondary">{inq.memberCount}</div>
                       </td>
                       <td style={{ maxWidth: 260, fontSize: '0.82rem' }}>{inq.notes || '—'}</td>

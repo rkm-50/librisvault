@@ -14,3 +14,11 @@ upload/
 .config/
 .android/
 .gradle/
+.local/
+.bash_logout
+.bashrc
+.profile
+.gitconfig
+rkm-50/
+librisvault/
+

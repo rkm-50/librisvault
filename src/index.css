@@ -1978,6 +1978,28 @@ img {
     width: 100%;
     padding: 0;
   }
+  body.printing-audit .admin-print-area,
+  body.printing-audit .admin-print-area * {
+    visibility: visible;
+  }
+  body.printing-audit .admin-print-area {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    padding: 16px;
+    background: #fff;
+    color: #111;
+  }
+  body.printing-audit .panel {
+    break-inside: avoid;
+    box-shadow: none !important;
+    border-color: #d4d4d4 !important;
+  }
+  body.printing-audit .receipt-print-area,
+  body.printing-audit .receipt-print-area * {
+    visibility: hidden;
+  }
   .no-print {
     display: none !important;
   }
