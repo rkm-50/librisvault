@@ -1,5 +1,18 @@
 import React, { useState, useEffect } from 'react';
-import { Star, Trash2, MessageSquare } from 'lucide-react';
+import {
+  Box,
+  Typography,
+  Rating,
+  TextField,
+  Button,
+  Stack,
+  Paper,
+  IconButton,
+  Divider,
+} from '@mui/material';
+import ChatBubbleOutlineIcon from '@mui/icons-material/ChatBubbleOutlined';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined';
+import StarIcon from '@mui/icons-material/Star';
 import { api } from '../lib/api';
 
 export default function BookReviewsSection({ bookId, user, isAdmin, onSignIn, onNotify }) {
@@ -53,69 +66,76 @@ export default function BookReviewsSection({ bookId, user, isAdmin, onSignIn, on
   }
 
   return (
-    <div style={{ marginTop: 22, paddingTop: 18, borderTop: '1px solid var(--border-light)' }}>
-      <h3 style={{ fontSize: '0.95rem', marginBottom: 12, fontFamily: 'var(--font-sans)', display: 'flex', alignItems: 'center', gap: 6 }}>
-        <MessageSquare size={15} color="#1e4d3b" /> Reader Reviews ({reviews.length})
-      </h3>
+    <Box sx={{ mt: 3, pt: 2.5 }}>
+      <Divider sx={{ mb: 2.25 }} />
+      <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1.5 }}>
+        <ChatBubbleOutlineIcon fontSize="small" color="primary" />
+        <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+          Reader Reviews ({reviews.length})
+        </Typography>
+      </Stack>
 
-      <form onSubmit={handleSubmit} className="review-form">
-        <div className="star-picker" role="group" aria-label="Rate this book">
-          {[1, 2, 3, 4, 5].map((n) => (
-            <button
-              key={n}
-              type="button"
-              className="star-btn"
-              onClick={() => setRating(n)}
-              aria-label={`${n} star`}
-            >
-              <Star
-                size={18}
-                fill={n <= rating ? '#d9a75c' : 'transparent'}
-                color={n <= rating ? '#d9a75c' : '#b7b0a2'}
-              />
-            </button>
-          ))}
-          <span className="table-secondary" style={{ marginLeft: 6 }}>{rating}/5</span>
-        </div>
-        <textarea
+      <Stack component="form" spacing={1.25} onSubmit={handleSubmit} sx={{ mb: 2 }}>
+        <Stack direction="row" spacing={1} alignItems="center">
+          <Rating
+            name="book-rating"
+            value={rating}
+            onChange={(_e, val) => setRating(val || 1)}
+          />
+          <Typography variant="caption" color="text.secondary">
+            {rating}/5
+          </Typography>
+        </Stack>
+        <TextField
+          multiline
           rows={2}
-          maxLength={1000}
+          fullWidth
+          size="small"
           placeholder={user ? 'Write a short review for fellow readers…' : 'Sign in to leave a review…'}
           value={comment}
           onChange={(e) => setComment(e.target.value)}
-          className="review-textarea"
+          slotProps={{ htmlInput: { maxLength: 1000 } }}
         />
-        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-          <button type="submit" className="btn btn-primary btn-sm" disabled={submitting}>
+        <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+          <Button type="submit" variant="contained" size="small" disabled={submitting}>
             {submitting ? 'Posting…' : user ? 'Post Review' : 'Sign in & Review'}
-          </button>
-        </div>
-      </form>
+          </Button>
+        </Box>
+      </Stack>
 
-      <div className="reviews-list">
+      <Stack spacing={1.25}>
         {reviews.length === 0 ? (
-          <p className="table-secondary" style={{ padding: '8px 0' }}>No reviews yet — be the first to rate this edition.</p>
+          <Typography variant="caption" color="text.secondary">
+            No reviews yet — be the first to rate this edition.
+          </Typography>
         ) : (
           reviews.map((r) => (
-            <div key={r.id} className="review-item">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <strong style={{ fontSize: '0.84rem' }}>{r.userName}</strong>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 2, fontSize: '0.76rem', color: '#b47b2b', fontWeight: 700 }}>
-                    <Star size={12} fill="#d9a75c" color="#d9a75c" /> {r.rating}
-                  </span>
-                </div>
+            <Paper key={r.id} variant="outlined" sx={{ p: 1.5 }}>
+              <Stack direction="row" justifyContent="space-between" alignItems="center">
+                <Stack direction="row" spacing={1} alignItems="center">
+                  <Typography variant="subtitle2" sx={{ fontWeight: 700, fontSize: '0.84rem' }}>
+                    {r.userName}
+                  </Typography>
+                  <Stack direction="row" spacing={0.25} alignItems="center">
+                    <StarIcon sx={{ fontSize: 14, color: 'secondary.main' }} />
+                    <Typography variant="caption" color="secondary" sx={{ fontWeight: 700 }}>
+                      {r.rating}
+                    </Typography>
+                  </Stack>
+                </Stack>
                 {(isAdmin || (user && r.userUid === user.uid)) && (
-                  <button type="button" className="close-icon-btn" style={{ width: 24, height: 24 }} onClick={() => handleDelete(r.id)}>
-                    <Trash2 size={13} />
-                  </button>
+                  <IconButton size="small" color="error" onClick={() => handleDelete(r.id)}>
+                    <DeleteOutlineIcon fontSize="small" />
+                  </IconButton>
                 )}
-              </div>
-              <p style={{ fontSize: '0.83rem', color: 'var(--ink-secondary)', marginTop: 4, lineHeight: 1.5 }}>{r.comment}</p>
-            </div>
+              </Stack>
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, lineHeight: 1.5 }}>
+                {r.comment}
+              </Typography>
+            </Paper>
           ))
         )}
-      </div>
-    </div>
+      </Stack>
+    </Box>
   );
 }

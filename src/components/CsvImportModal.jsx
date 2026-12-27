@@ -1,5 +1,27 @@
 import React, { useState } from 'react';
-import { X, Upload, FileSpreadsheet } from 'lucide-react';
+import {
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  Button,
+  IconButton,
+  TextField,
+  Alert,
+  Typography,
+  Stack,
+  Table,
+  TableContainer,
+  TableHead,
+  TableRow,
+  TableCell,
+  TableBody,
+  Paper,
+  Box,
+} from '@mui/material';
+import CloseIcon from '@mui/icons-material/Close';
+import UploadFileIcon from '@mui/icons-material/UploadFile';
+import TableChartOutlinedIcon from '@mui/icons-material/TableChartOutlined';
 
 const SAMPLE_CSV = `title,author,isbn,category,shelfLocation,totalCopies
 Atomic Habits,James Clear,978-0735211292,Economics,E-521,4
@@ -31,10 +53,7 @@ function splitCsvLine(line) {
 }
 
 function parseCsv(text) {
-  const lines = text
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter(Boolean);
+  const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
   if (lines.length === 0) return [];
   const firstCols = splitCsvLine(lines[0]).map((c) => c.toLowerCase());
   const hasHeader = firstCols.includes('title') && firstCols.includes('author');
@@ -94,95 +113,86 @@ export default function CsvImportModal({ onClose, onImport }) {
   }
 
   return (
-    <div className="overlay" role="dialog" aria-modal="true" aria-label="Bulk CSV book import">
-      <div className="modal" style={{ maxWidth: 660 }}>
-        <div className="modal-header">
-          <h2 style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <FileSpreadsheet size={20} color="#1e4d3b" /> Bulk Import Books (CSV)
-          </h2>
-          <button type="button" className="close-icon-btn" onClick={onClose}>
-            <X size={20} />
-          </button>
-        </div>
+    <Dialog open onClose={onClose} maxWidth="md" fullWidth>
+      <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Stack direction="row" spacing={1} alignItems="center">
+          <TableChartOutlinedIcon color="primary" />
+          <Typography variant="h6" sx={{ fontFamily: "'Fraunces', Georgia, serif", fontWeight: 600 }}>
+            Bulk Import Books (CSV)
+          </Typography>
+        </Stack>
+        <IconButton onClick={onClose} size="small" aria-label="Close">
+          <CloseIcon />
+        </IconButton>
+      </DialogTitle>
 
-        <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
-            <span className="table-secondary">
-              Columns: <code className="mono">title,author,isbn,category,shelfLocation,totalCopies</code>
-            </span>
-            <label className="btn btn-secondary btn-sm" style={{ cursor: 'pointer' }}>
-              <Upload size={14} /> Upload .CSV File
+      <DialogContent dividers>
+        <Stack spacing={2}>
+          <Stack direction="row" justifyContent="space-between" alignItems="center" flexWrap="wrap" useFlexGap>
+            <Typography variant="caption" color="text.secondary">
+              Columns: <Box component="code" sx={{ fontFamily: "'JetBrains Mono', monospace" }}>title,author,isbn,category,shelfLocation,totalCopies</Box>
+            </Typography>
+            <Button component="label" variant="outlined" size="small" startIcon={<UploadFileIcon />}>
+              Upload .CSV File
               <input type="file" accept=".csv,text/csv" onChange={handleFile} hidden />
-            </label>
-          </div>
+            </Button>
+          </Stack>
 
-          <textarea
-            className="mono"
+          <TextField
+            multiline
             rows={6}
+            fullWidth
             value={text}
             onChange={(e) => setText(e.target.value)}
-            style={{
-              width: '100%',
-              fontSize: '0.78rem',
-              padding: 12,
-              borderRadius: 10,
-              border: '1px solid var(--border-medium)',
-            }}
+            slotProps={{ htmlInput: { style: { fontFamily: "'JetBrains Mono', monospace", fontSize: '0.78rem' } } }}
           />
 
-          {error && (
-            <div className="inline-banner" role="alert" style={{ background: '#fbeaea', color: '#9b2c2c', borderColor: 'rgba(155,44,44,0.25)', marginBottom: 0 }}>
-              <span>{error}</span>
-            </div>
-          )}
-
+          {error && <Alert severity="error">{error}</Alert>}
           {result && (
-            <div className="inline-banner" style={{ background: '#e7f5ee', color: '#1e6047', borderColor: 'rgba(30,96,71,0.3)', marginBottom: 0 }}>
-              <span>
-                Imported <strong>{result.imported}</strong> book(s), skipped <strong>{result.skipped}</strong> duplicate ISBN(s).
-                {result.errors?.length > 0 ? ` (${result.errors.length} invalid rows)` : ''}
-              </span>
-            </div>
+            <Alert severity="success">
+              Imported <strong>{result.imported}</strong> book(s), skipped <strong>{result.skipped}</strong> duplicate ISBN(s).
+              {result.errors?.length > 0 ? ` (${result.errors.length} invalid rows)` : ''}
+            </Alert>
           )}
 
-          <div>
-            <div className="meta-item-label" style={{ marginBottom: 6 }}>
+          <Box>
+            <Typography variant="overline" color="text.secondary" sx={{ fontWeight: 700 }}>
               Preview ({parsed.length} rows ready)
-            </div>
-            <div className="table-scroll" style={{ maxHeight: 160, border: '1px solid var(--border-light)', borderRadius: 10 }}>
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th>Title</th>
-                    <th>Author</th>
-                    <th>ISBN</th>
-                    <th>Shelf</th>
-                    <th>Qty</th>
-                  </tr>
-                </thead>
-                <tbody>
+            </Typography>
+            <TableContainer component={Paper} variant="outlined" sx={{ maxHeight: 200, mt: 0.5 }}>
+              <Table size="small" stickyHeader>
+                <TableHead>
+                  <TableRow>
+                    <TableCell>Title</TableCell>
+                    <TableCell>Author</TableCell>
+                    <TableCell>ISBN</TableCell>
+                    <TableCell>Shelf</TableCell>
+                    <TableCell>Qty</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
                   {parsed.slice(0, 10).map((b, i) => (
-                    <tr key={i}>
-                      <td>{b.title || '—'}</td>
-                      <td>{b.author || '—'}</td>
-                      <td className="mono" style={{ fontSize: '0.74rem' }}>{b.isbn || '—'}</td>
-                      <td>{b.shelfLocation}</td>
-                      <td>{b.totalCopies}</td>
-                    </tr>
+                    <TableRow key={i}>
+                      <TableCell>{b.title || '—'}</TableCell>
+                      <TableCell>{b.author || '—'}</TableCell>
+                      <TableCell sx={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '0.74rem' }}>{b.isbn || '—'}</TableCell>
+                      <TableCell>{b.shelfLocation}</TableCell>
+                      <TableCell>{b.totalCopies}</TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
+                </TableBody>
+              </Table>
+            </TableContainer>
+          </Box>
+        </Stack>
+      </DialogContent>
 
-        <div className="modal-footer">
-          <button type="button" className="btn btn-secondary" onClick={onClose}>Close</button>
-          <button type="button" className="btn btn-primary" disabled={importing || parsed.length === 0} onClick={handleRun}>
-            {importing ? 'Importing…' : `Import ${parsed.length} Books`}
-          </button>
-        </div>
-      </div>
-    </div>
+      <DialogActions sx={{ px: 3, py: 2 }}>
+        <Button onClick={onClose}>Close</Button>
+        <Button variant="contained" disabled={importing || parsed.length === 0} onClick={handleRun}>
+          {importing ? 'Importing…' : `Import ${parsed.length} Books`}
+        </Button>
+      </DialogActions>
+    </Dialog>
   );
 }

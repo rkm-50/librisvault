@@ -1,14 +1,27 @@
 import React, { useState, useMemo } from 'react';
 import {
-  RotateCcw,
-  CalendarPlus,
-  CheckCircle2,
-  AlertTriangle,
-  IndianRupee,
-  BookOpen,
-  Smartphone,
-  Clock,
-} from 'lucide-react';
+  Box,
+  Paper,
+  Typography,
+  Button,
+  Chip,
+  Stack,
+  Table,
+  TableContainer,
+  TableHead,
+  TableRow,
+  TableCell,
+  TableBody,
+  Avatar,
+} from '@mui/material';
+import RestartAltIcon from '@mui/icons-material/RestartAlt';
+import EventRepeatIcon from '@mui/icons-material/EventRepeat';
+import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutlined';
+import WarningAmberIcon from '@mui/icons-material/WarningAmber';
+import CurrencyRupeeIcon from '@mui/icons-material/CurrencyRupee';
+import MenuBookIcon from '@mui/icons-material/MenuBook';
+import SmartphoneIcon from '@mui/icons-material/Smartphone';
+import AccessTimeIcon from '@mui/icons-material/AccessTime';
 
 function formatDate(val) {
   if (!val) return '—';
@@ -88,14 +101,14 @@ export default function LoansView({
 
   if (!user) {
     return (
-      <div className="empty-state">
-        <div className="empty-icon"><BookOpen size={24} /></div>
-        <h3>Sign in to view your loans</h3>
-        <p>Track due dates, renew borrowed books, and pay overdue fines or reading fees instantly via UPI.</p>
-        <button type="button" className="btn btn-primary" onClick={onSignIn}>
-          Sign In
-        </button>
-      </div>
+      <Paper variant="outlined" sx={{ p: 6, textAlign: 'center', borderRadius: 4 }}>
+        <MenuBookIcon color="primary" sx={{ fontSize: 40, mb: 1 }} />
+        <Typography variant="h5" sx={{ mb: 1 }}>Sign in to view your loans</Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 3, maxWidth: 420, mx: 'auto' }}>
+          Track due dates, renew borrowed books, and pay overdue fines or reading fees instantly via UPI / Razorpay.
+        </Typography>
+        <Button variant="contained" onClick={onSignIn}>Sign In</Button>
+      </Paper>
     );
   }
 
@@ -108,228 +121,185 @@ export default function LoansView({
     }
   }
 
+  const statCards = [
+    { label: 'Active Loans', value: counts.active, note: isAdmin ? 'Across all members' : `Limit: ${maxActiveLoans} books`, icon: <MenuBookIcon color="primary" fontSize="small" /> },
+    { label: 'Overdue', value: counts.overdue, note: `₹${finePerDay} charged per late day`, icon: <WarningAmberIcon color="error" fontSize="small" />, danger: counts.overdue > 0 },
+    { label: 'Returned', value: counts.returned, note: 'Completed reading history', icon: <CheckCircleOutlineIcon color="success" fontSize="small" /> },
+    { label: 'Pending Fines', value: `₹${counts.unpaid}`, note: counts.unpaid === 0 ? 'All clear' : 'Pay instantly via UPI', icon: <CurrencyRupeeIcon color="secondary" fontSize="small" /> },
+  ];
+
   return (
-    <div>
-      <div className="page-header">
-        <div>
-          <h1>{isAdmin ? 'Issue & Return Ledger' : 'My Borrowed Books'}</h1>
-          <p className="page-subtitle">
+    <Stack spacing={3}>
+      <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} spacing={2}>
+        <Box>
+          <Typography variant="h4" sx={{ fontSize: { xs: '1.5rem', md: '1.85rem' } }}>
+            {isAdmin ? 'Issue & Return Ledger' : 'My Borrowed Books'}
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
             {isAdmin
               ? `All loan records, renewals, condition logs, and UPI fine settlements (₹${finePerDay}/day).`
               : `Standard loan term is ${loanDurationDays} days (up to 2 renewals). Overdue fines (₹${finePerDay}/day) can be paid via UPI.`}
-          </p>
-        </div>
+          </Typography>
+        </Box>
         {onOpenKiosk && (
-          <button type="button" className="btn btn-primary" onClick={onOpenKiosk}>
+          <Button variant="contained" onClick={onOpenKiosk} sx={{ alignSelf: { xs: 'flex-start', sm: 'auto' } }}>
             Open Check-In / Out Kiosk
-          </button>
+          </Button>
         )}
-      </div>
+      </Stack>
 
-      <div className="metrics-grid">
-        <div className="metric-card">
-          <div className="metric-label">Active Loans <BookOpen size={16} color="#1e4d3b" /></div>
-          <div className="metric-value">{counts.active}</div>
-          <div className="metric-note">{isAdmin ? 'Across all members' : `Limit: ${maxActiveLoans} books`}</div>
-        </div>
-        <div className="metric-card">
-          <div className="metric-label">Overdue <AlertTriangle size={16} color="#9b2c2c" /></div>
-          <div className="metric-value" style={{ color: counts.overdue > 0 ? '#9b2c2c' : undefined }}>
-            {counts.overdue}
-          </div>
-          <div className="metric-note">₹{finePerDay} charged per late day</div>
-        </div>
-        <div className="metric-card">
-          <div className="metric-label">Returned <CheckCircle2 size={16} color="#1e6047" /></div>
-          <div className="metric-value">{counts.returned}</div>
-          <div className="metric-note">Completed reading history</div>
-        </div>
-        <div className="metric-card">
-          <div className="metric-label">Pending Fines <IndianRupee size={16} color="#b47b2b" /></div>
-          <div className="metric-value">₹{counts.unpaid}</div>
-          <div className="metric-note">{counts.unpaid === 0 ? 'All clear' : 'Pay instantly via UPI'}</div>
-        </div>
-      </div>
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', lg: 'repeat(4, 1fr)' }, gap: 2 }}>
+        {statCards.map((c) => (
+          <Paper key={c.label} variant="outlined" sx={{ p: 2.25 }}>
+            <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1 }}>
+              <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                {c.label}
+              </Typography>
+              {c.icon}
+            </Stack>
+            <Typography variant="h4" color={c.danger ? 'error' : 'text.primary'} sx={{ fontWeight: 700 }}>
+              {c.value}
+            </Typography>
+            <Typography variant="caption" color="text.secondary">{c.note}</Typography>
+          </Paper>
+        ))}
+      </Box>
 
-      <div className="filter-bar">
-        <div className="category-chips">
-          {[
-            { id: 'active', label: `Active (${counts.active})` },
-            { id: 'overdue', label: `Overdue (${counts.overdue})` },
-            { id: 'fines', label: `Unpaid Fines (${counts.finesCount})` },
-            { id: 'returned', label: `Returned (${counts.returned})` },
-            { id: 'all', label: `All (${enriched.length})` },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              className={`chip ${filter === tab.id ? 'active' : ''}`}
-              onClick={() => setFilter(tab.id)}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-      </div>
+      <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+        {[
+          { id: 'active', label: `Active (${counts.active})` },
+          { id: 'overdue', label: `Overdue (${counts.overdue})` },
+          { id: 'fines', label: `Unpaid Fines (${counts.finesCount})` },
+          { id: 'returned', label: `Returned (${counts.returned})` },
+          { id: 'all', label: `All (${enriched.length})` },
+        ].map((tab) => (
+          <Chip
+            key={tab.id}
+            label={tab.label}
+            color={filter === tab.id ? 'primary' : 'default'}
+            variant={filter === tab.id ? 'filled' : 'outlined'}
+            onClick={() => setFilter(tab.id)}
+          />
+        ))}
+      </Stack>
 
-      <div className="panel">
+      <TableContainer component={Paper} variant="outlined">
         {visible.length === 0 ? (
-          <div style={{ padding: '44px 20px', textAlign: 'center', color: 'var(--ink-secondary)' }}>
-            No loans match this filter right now.
-          </div>
+          <Box sx={{ py: 6, textAlign: 'center' }}>
+            <Typography variant="body2" color="text.secondary">
+              No loans match this filter right now.
+            </Typography>
+          </Box>
         ) : (
-          <div className="table-scroll">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Book</th>
-                  {isAdmin && <th>Borrower</th>}
-                  <th>Issued / Slip</th>
-                  <th>Due Date</th>
-                  <th>Status</th>
-                  <th>Fine / UPI</th>
-                  <th style={{ textAlign: 'right' }}>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {visible.map((loan) => {
-                  const isBusy = busyId === loan.id;
-                  const canPayUpi =
-                    loan.effectiveFine > 0 &&
-                    !loan.finePaid &&
-                    loan.paymentStatus !== 'pending_verification';
-                  return (
-                    <tr key={loan.id}>
-                      <td>
-                        <div className="table-book-cell">
-                          <img
-                            className="table-thumb"
-                            src={loan.bookCoverUrl || '/images/cover-fiction.jpg'}
-                            alt={loan.bookTitle}
-                          />
-                          <div>
-                            <div className="table-primary">{loan.bookTitle}</div>
-                            <div className="table-secondary">{loan.bookAuthor}</div>
-                          </div>
-                        </div>
-                      </td>
-                      {isAdmin && (
-                        <td>
-                          <div className="table-primary">{loan.borrowerName}</div>
-                          <div className="table-secondary mono">{loan.borrowerUid.slice(0, 8)}…</div>
-                        </td>
+          <Table size="small">
+            <TableHead>
+              <TableRow>
+                <TableCell>Book</TableCell>
+                {isAdmin && <TableCell>Borrower</TableCell>}
+                <TableCell>Issued / Slip</TableCell>
+                <TableCell>Due Date</TableCell>
+                <TableCell>Status</TableCell>
+                <TableCell>Fine / UPI</TableCell>
+                <TableCell align="right">Actions</TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {visible.map((loan) => {
+                const isBusy = busyId === loan.id;
+                const canPayUpi = loan.effectiveFine > 0 && !loan.finePaid && loan.paymentStatus !== 'pending_verification';
+                return (
+                  <TableRow key={loan.id} hover>
+                    <TableCell>
+                      <Stack direction="row" spacing={1.5} alignItems="center">
+                        <Avatar variant="rounded" src={loan.bookCoverUrl || '/images/cover-fiction.jpg'} alt={loan.bookTitle} sx={{ width: 34, height: 46 }} />
+                        <Box>
+                          <Typography variant="body2" sx={{ fontWeight: 700 }}>{loan.bookTitle}</Typography>
+                          <Typography variant="caption" color="text.secondary">{loan.bookAuthor}</Typography>
+                        </Box>
+                      </Stack>
+                    </TableCell>
+                    {isAdmin && (
+                      <TableCell>
+                        <Typography variant="body2" sx={{ fontWeight: 600 }}>{loan.borrowerName}</Typography>
+                        <Typography variant="caption" color="text.secondary" sx={{ fontFamily: 'monospace' }}>{loan.borrowerUid.slice(0, 8)}…</Typography>
+                      </TableCell>
+                    )}
+                    <TableCell>
+                      <Typography variant="body2">{formatDate(loan.issuedAt)}</Typography>
+                      {loan.receiptCode && (
+                        <Typography variant="caption" color="text.secondary" sx={{ fontFamily: 'monospace', fontSize: '0.7rem' }}>
+                          {loan.receiptCode}
+                        </Typography>
                       )}
-                      <td>
-                        <div>{formatDate(loan.issuedAt)}</div>
-                        {loan.receiptCode && (
-                          <div className="table-secondary mono" style={{ fontSize: '0.72rem' }}>
-                            {loan.receiptCode}
-                          </div>
-                        )}
-                      </td>
-                      <td>
-                        <div style={{ fontWeight: loan.effectiveStatus === 'overdue' ? 700 : 500, color: loan.effectiveStatus === 'overdue' ? '#9b2c2c' : undefined }}>
-                          {formatDate(loan.dueDate)}
-                        </div>
-                        {loan.renewCount > 0 && (
-                          <div className="table-secondary">Renewed {loan.renewCount}/2</div>
-                        )}
-                      </td>
-                      <td>
-                        {loan.effectiveStatus === 'returned' && (
-                          <span className="badge badge-ok">
-                            Returned{loan.conditionOnReturn && loan.conditionOnReturn !== 'good' ? ` · ${loan.conditionOnReturn.replace('_', ' ')}` : ''}
-                          </span>
-                        )}
-                        {loan.effectiveStatus === 'issued' && (
-                          <span className="badge badge-info">Issued</span>
-                        )}
-                        {loan.effectiveStatus === 'overdue' && (
-                          <span className="badge badge-danger">Overdue</span>
-                        )}
-                      </td>
-                      <td>
-                        {loan.effectiveFine > 0 ? (
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'flex-start' }}>
-                            {loan.finePaid ? (
-                              <span className="badge badge-ok">
-                                ₹{loan.effectiveFine} Paid{loan.paymentMethod ? ` (${loan.paymentMethod.toUpperCase()})` : ''}
-                              </span>
-                            ) : loan.paymentStatus === 'pending_verification' ? (
-                              <span className="badge badge-info">
-                                <Clock size={11} /> ₹{loan.effectiveFine} Verifying
-                              </span>
-                            ) : loan.paymentStatus === 'rejected' ? (
-                              <span className="badge badge-danger">
-                                ₹{loan.effectiveFine} Ref Rejected
-                              </span>
-                            ) : (
-                              <span className="badge badge-warn">
-                                ₹{loan.effectiveFine} Due
-                              </span>
-                            )}
-                            {loan.paymentRef && (
-                              <span className="mono" style={{ fontSize: '0.68rem', color: 'var(--ink-muted)' }}>
-                                {loan.paymentRef}
-                              </span>
-                            )}
-                          </div>
-                        ) : (
-                          <span className="table-secondary">—</span>
-                        )}
-                      </td>
-                      <td style={{ textAlign: 'right' }}>
-                        <div style={{ display: 'inline-flex', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-                          {loan.effectiveStatus === 'issued' && loan.renewCount < 2 && (
-                            <button
-                              type="button"
-                              className="btn btn-secondary btn-sm"
-                              disabled={isBusy}
-                              onClick={() => runRow(loan.id, () => onRenew(loan))}
-                            >
-                              <CalendarPlus size={14} /> Renew
-                            </button>
+                    </TableCell>
+                    <TableCell>
+                      <Typography variant="body2" color={loan.effectiveStatus === 'overdue' ? 'error' : 'text.primary'} sx={{ fontWeight: loan.effectiveStatus === 'overdue' ? 700 : 500 }}>
+                        {formatDate(loan.dueDate)}
+                      </Typography>
+                      {loan.renewCount > 0 && (
+                        <Typography variant="caption" color="text.secondary">Renewed {loan.renewCount}/2</Typography>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      {loan.effectiveStatus === 'returned' && (
+                        <Chip size="small" color="success" label={`Returned${loan.conditionOnReturn && loan.conditionOnReturn !== 'good' ? ` · ${loan.conditionOnReturn.replace('_', ' ')}` : ''}`} />
+                      )}
+                      {loan.effectiveStatus === 'issued' && <Chip size="small" color="info" label="Issued" />}
+                      {loan.effectiveStatus === 'overdue' && <Chip size="small" color="error" label="Overdue" />}
+                    </TableCell>
+                    <TableCell>
+                      {loan.effectiveFine > 0 ? (
+                        <Stack spacing={0.5} alignItems="flex-start">
+                          {loan.finePaid ? (
+                            <Chip size="small" color="success" label={`₹${loan.effectiveFine} Paid${loan.paymentMethod ? ` (${loan.paymentMethod.toUpperCase()})` : ''}`} />
+                          ) : loan.paymentStatus === 'pending_verification' ? (
+                            <Chip size="small" color="info" icon={<AccessTimeIcon />} label={`₹${loan.effectiveFine} Verifying`} />
+                          ) : loan.paymentStatus === 'rejected' ? (
+                            <Chip size="small" color="error" label={`₹${loan.effectiveFine} Ref Rejected`} />
+                          ) : (
+                            <Chip size="small" color="warning" label={`₹${loan.effectiveFine} Due`} />
                           )}
-                          {(loan.effectiveStatus === 'issued' || loan.effectiveStatus === 'overdue') && (
-                            <button
-                              type="button"
-                              className="btn btn-primary btn-sm"
-                              disabled={isBusy}
-                              onClick={() => runRow(loan.id, () => onReturn(loan))}
-                            >
-                              <RotateCcw size={14} /> Return
-                            </button>
+                          {loan.paymentRef && (
+                            <Typography variant="caption" color="text.secondary" sx={{ fontFamily: 'monospace', fontSize: '0.68rem' }}>
+                              {loan.paymentRef}
+                            </Typography>
                           )}
-                          {canPayUpi && onOpenUpi && (
-                            <button
-                              type="button"
-                              className="btn btn-brass btn-sm"
-                              disabled={isBusy}
-                              onClick={() => onOpenUpi(loan)}
-                            >
-                              <Smartphone size={14} /> Pay UPI
-                            </button>
-                          )}
-                          {isAdmin && loan.effectiveFine > 0 && !loan.finePaid && (
-                            <button
-                              type="button"
-                              className="btn btn-secondary btn-sm"
-                              disabled={isBusy}
-                              onClick={() => runRow(loan.id, () => onPayFine(loan))}
-                            >
-                              Cash Paid
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                        </Stack>
+                      ) : (
+                        <Typography variant="caption" color="text.secondary">—</Typography>
+                      )}
+                    </TableCell>
+                    <TableCell align="right">
+                      <Stack direction="row" spacing={0.75} justifyContent="flex-end" flexWrap="wrap" useFlexGap>
+                        {loan.effectiveStatus === 'issued' && loan.renewCount < 2 && (
+                          <Button size="small" variant="outlined" startIcon={<EventRepeatIcon />} disabled={isBusy} onClick={() => runRow(loan.id, () => onRenew(loan))}>
+                            Renew
+                          </Button>
+                        )}
+                        {(loan.effectiveStatus === 'issued' || loan.effectiveStatus === 'overdue') && (
+                          <Button size="small" variant="contained" startIcon={<RestartAltIcon />} disabled={isBusy} onClick={() => runRow(loan.id, () => onReturn(loan))}>
+                            Return
+                          </Button>
+                        )}
+                        {canPayUpi && onOpenUpi && (
+                          <Button size="small" variant="contained" color="secondary" startIcon={<SmartphoneIcon />} disabled={isBusy} onClick={() => onOpenUpi(loan)}>
+                            Pay UPI
+                          </Button>
+                        )}
+                        {isAdmin && loan.effectiveFine > 0 && !loan.finePaid && (
+                          <Button size="small" variant="outlined" disabled={isBusy} onClick={() => runRow(loan.id, () => onPayFine(loan))}>
+                            Cash Paid
+                          </Button>
+                        )}
+                      </Stack>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
         )}
-      </div>
-    </div>
+      </TableContainer>
+    </Stack>
   );
 }

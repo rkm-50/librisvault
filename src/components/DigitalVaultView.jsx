@@ -1,24 +1,43 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import {
-  Globe,
-  Headphones,
-  FileText,
-  BookOpen,
-  ExternalLink,
-  Plus,
-  Trash2,
-  X,
-  Eye,
-} from 'lucide-react';
+  Box,
+  Paper,
+  Card,
+  CardContent,
+  CardActions,
+  Typography,
+  Button,
+  Chip,
+  Stack,
+  TextField,
+  MenuItem,
+  IconButton,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  Skeleton,
+  InputAdornment,
+} from '@mui/material';
+import PublicIcon from '@mui/icons-material/Public';
+import HeadphonesIcon from '@mui/icons-material/Headphones';
+import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined';
+import MenuBookIcon from '@mui/icons-material/MenuBook';
+import OpenInNewIcon from '@mui/icons-material/OpenInNew';
+import AddIcon from '@mui/icons-material/Add';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined';
+import CloseIcon from '@mui/icons-material/Close';
+import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
+import SearchIcon from '@mui/icons-material/Search';
 import { api } from '../lib/api';
 
 const TYPES = ['All', 'E-Book', 'Journal', 'Audiobook', 'Reference'];
 
 function typeIcon(type) {
-  if (type === 'Audiobook') return <Headphones size={18} />;
-  if (type === 'Journal') return <FileText size={18} />;
-  if (type === 'Reference') return <Globe size={18} />;
-  return <BookOpen size={18} />;
+  if (type === 'Audiobook') return <HeadphonesIcon color="primary" />;
+  if (type === 'Journal') return <DescriptionOutlinedIcon color="primary" />;
+  if (type === 'Reference') return <PublicIcon color="primary" />;
+  return <MenuBookIcon color="primary" />;
 }
 
 export default function DigitalVaultView({ isAdmin, onNotify }) {
@@ -50,9 +69,7 @@ export default function DigitalVaultView({ isAdmin, onNotify }) {
     }
   }
 
-  useEffect(() => {
-    load();
-  }, []);
+  useEffect(() => { load(); }, []);
 
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -70,9 +87,7 @@ export default function DigitalVaultView({ isAdmin, onNotify }) {
   async function handleOpen(res) {
     api.trackDigitalOpen(res.id).catch(() => {});
     setResources((prev) =>
-      prev.map((item) =>
-        item.id === res.id ? { ...item, accessCount: Number(item.accessCount || 0) + 1 } : item
-      )
+      prev.map((item) => (item.id === res.id ? { ...item, accessCount: Number(item.accessCount || 0) + 1 } : item))
     );
   }
 
@@ -104,158 +119,139 @@ export default function DigitalVaultView({ isAdmin, onNotify }) {
   }
 
   return (
-    <div>
-      <div className="page-header">
-        <div>
-          <h1>Digital Vault</h1>
-          <p className="page-subtitle">
+    <Stack spacing={3}>
+      <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} spacing={2}>
+        <Box>
+          <Typography variant="h4" sx={{ fontSize: { xs: '1.5rem', md: '1.85rem' } }}>Digital Vault</Typography>
+          <Typography variant="body2" color="text.secondary">
             Open-access e-books, peer-reviewed journals, audiobooks, and university reference archives.
-          </p>
-        </div>
+          </Typography>
+        </Box>
         {isAdmin && (
-          <button type="button" className="btn btn-primary" onClick={() => setShowAdd(true)}>
-            <Plus size={16} /> Add Digital Resource
-          </button>
+          <Button variant="contained" startIcon={<AddIcon />} onClick={() => setShowAdd(true)}>
+            Add Digital Resource
+          </Button>
         )}
-      </div>
+      </Stack>
 
-      <div className="filter-bar">
-        <div className="category-chips">
+      <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} spacing={2}>
+        <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
           {TYPES.map((t) => (
-            <button
+            <Chip
               key={t}
-              type="button"
-              className={`chip ${typeFilter === t ? 'active' : ''}`}
+              label={t}
+              color={typeFilter === t ? 'primary' : 'default'}
+              variant={typeFilter === t ? 'filled' : 'outlined'}
               onClick={() => setTypeFilter(t)}
-            >
-              {t}
-            </button>
+            />
           ))}
-        </div>
-        <input
-          type="search"
+        </Stack>
+        <TextField
+          size="small"
           placeholder="Search e-books & journals…"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="select-input"
-          style={{ minWidth: 220, borderRadius: 99 }}
+          sx={{ minWidth: 230 }}
+          slotProps={{
+            input: {
+              startAdornment: (
+                <InputAdornment position="start">
+                  <SearchIcon fontSize="small" color="action" />
+                </InputAdornment>
+              ),
+            },
+          }}
         />
-      </div>
+      </Stack>
 
       {loading ? (
-        <div className="skeleton-grid">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="skeleton-card" style={{ height: 190 }} />
-          ))}
-        </div>
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(3, 1fr)' }, gap: 2 }}>
+          {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} variant="rounded" height={200} />)}
+        </Box>
       ) : visible.length === 0 ? (
-        <div className="empty-state">
-          <h3>No digital resources match</h3>
-          <p>Try another category or clear your search term.</p>
-        </div>
+        <Paper variant="outlined" sx={{ p: 5, textAlign: 'center' }}>
+          <Typography variant="h6" sx={{ mb: 0.5 }}>No digital resources match</Typography>
+          <Typography variant="body2" color="text.secondary">Try another category or clear your search term.</Typography>
+        </Paper>
       ) : (
-        <div className="digital-grid">
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(3, 1fr)' }, gap: 2 }}>
           {visible.map((r) => (
-            <article key={r.id} className="panel digital-card" style={{ marginBottom: 0 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
-                <div className="digital-icon-box">{typeIcon(r.type)}</div>
-                <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                  <span className="badge badge-neutral">{r.format}</span>
-                  {isAdmin && (
-                    <button
-                      type="button"
-                      className="close-icon-btn"
-                      aria-label="Delete resource"
-                      onClick={() => handleDelete(r)}
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                  )}
-                </div>
-              </div>
-              <div className="book-category-label" style={{ marginTop: 12 }}>
-                {r.type} · {r.category}
-              </div>
-              <h3 style={{ fontSize: '1.12rem', marginBottom: 4 }}>{r.title}</h3>
-              <p className="table-secondary" style={{ marginBottom: 10 }}>{r.author}</p>
-              <p style={{ fontSize: '0.84rem', color: 'var(--ink-secondary)', lineHeight: 1.55, flex: 1 }}>
-                {r.description}
-              </p>
-              <div className="book-card-footer" style={{ marginTop: 14 }}>
-                <span className="table-secondary" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                  <Eye size={13} /> {r.accessCount || 0} opens
-                </span>
-                <a
+            <Card key={r.id} variant="outlined" sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+              <CardContent sx={{ flex: 1 }}>
+                <Stack direction="row" justifyContent="space-between" alignItems="flex-start" sx={{ mb: 1.5 }}>
+                  <Box sx={{ p: 1, borderRadius: 2, bgcolor: 'action.hover', display: 'inline-flex' }}>
+                    {typeIcon(r.type)}
+                  </Box>
+                  <Stack direction="row" spacing={0.5} alignItems="center">
+                    <Chip label={r.format} size="small" variant="outlined" />
+                    {isAdmin && (
+                      <IconButton size="small" color="error" aria-label="Delete resource" onClick={() => handleDelete(r)}>
+                        <DeleteOutlineIcon fontSize="small" />
+                      </IconButton>
+                    )}
+                  </Stack>
+                </Stack>
+                <Typography variant="overline" color="secondary" sx={{ fontWeight: 700, letterSpacing: '0.06em' }}>
+                  {r.type} · {r.category}
+                </Typography>
+                <Typography variant="h6" sx={{ fontFamily: "'Fraunces', Georgia, serif", fontSize: '1.1rem', mb: 0.25 }}>
+                  {r.title}
+                </Typography>
+                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>
+                  {r.author}
+                </Typography>
+                <Typography variant="body2" color="text.secondary" sx={{ fontSize: '0.84rem', lineHeight: 1.55 }}>
+                  {r.description}
+                </Typography>
+              </CardContent>
+              <CardActions sx={{ px: 2, py: 1.5, borderTop: 1, borderColor: 'divider', justifyContent: 'space-between' }}>
+                <Stack direction="row" spacing={0.5} alignItems="center">
+                  <VisibilityOutlinedIcon sx={{ fontSize: 15, color: 'text.secondary' }} />
+                  <Typography variant="caption" color="text.secondary">{r.accessCount || 0} opens</Typography>
+                </Stack>
+                <Button
+                  component="a"
                   href={r.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="btn btn-primary btn-sm"
-                  style={{ textDecoration: 'none' }}
+                  variant="contained"
+                  size="small"
+                  endIcon={<OpenInNewIcon fontSize="small" />}
                   onClick={() => handleOpen(r)}
                 >
-                  Open <ExternalLink size={13} />
-                </a>
-              </div>
-            </article>
+                  Open
+                </Button>
+              </CardActions>
+            </Card>
           ))}
-        </div>
+        </Box>
       )}
 
-      {showAdd && (
-        <div className="overlay" role="dialog" aria-modal="true" aria-label="Add digital resource">
-          <div className="modal" style={{ maxWidth: 540 }}>
-            <div className="modal-header">
-              <h2>Add Digital Resource</h2>
-              <button type="button" className="close-icon-btn" onClick={() => setShowAdd(false)}>
-                <X size={18} />
-              </button>
-            </div>
-            <form onSubmit={handleAdd}>
-              <div className="modal-body">
-                <div className="form-grid">
-                  <div className="form-field full">
-                    <label htmlFor="dig-title">Title *</label>
-                    <input id="dig-title" required value={form.title} onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))} />
-                  </div>
-                  <div className="form-field">
-                    <label htmlFor="dig-author">Author / Publisher *</label>
-                    <input id="dig-author" required value={form.author} onChange={(e) => setForm((f) => ({ ...f, author: e.target.value }))} />
-                  </div>
-                  <div className="form-field">
-                    <label htmlFor="dig-type">Resource Type</label>
-                    <select id="dig-type" value={form.type} onChange={(e) => setForm((f) => ({ ...f, type: e.target.value }))}>
-                      <option>E-Book</option>
-                      <option>Journal</option>
-                      <option>Audiobook</option>
-                      <option>Reference</option>
-                    </select>
-                  </div>
-                  <div className="form-field">
-                    <label htmlFor="dig-cat">Category</label>
-                    <input id="dig-cat" value={form.category} onChange={(e) => setForm((f) => ({ ...f, category: e.target.value }))} />
-                  </div>
-                  <div className="form-field">
-                    <label htmlFor="dig-fmt">Format</label>
-                    <input id="dig-fmt" value={form.format} onChange={(e) => setForm((f) => ({ ...f, format: e.target.value }))} placeholder="PDF / EPUB / Web" />
-                  </div>
-                  <div className="form-field full">
-                    <label htmlFor="dig-url">HTTPS URL *</label>
-                    <input id="dig-url" type="url" required placeholder="https://..." value={form.url} onChange={(e) => setForm((f) => ({ ...f, url: e.target.value }))} />
-                  </div>
-                  <div className="form-field full">
-                    <label htmlFor="dig-desc">Description</label>
-                    <textarea id="dig-desc" value={form.description} onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))} />
-                  </div>
-                </div>
-              </div>
-              <div className="modal-footer">
-                <button type="button" className="btn btn-secondary" onClick={() => setShowAdd(false)}>Cancel</button>
-                <button type="submit" className="btn btn-primary" disabled={saving}>{saving ? 'Adding…' : 'Add Resource'}</button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-    </div>
+      <Dialog open={showAdd} onClose={() => setShowAdd(false)} maxWidth="sm" fullWidth>
+        <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontFamily: "'Fraunces', Georgia, serif" }}>
+          Add Digital Resource
+          <IconButton onClick={() => setShowAdd(false)} size="small"><CloseIcon /></IconButton>
+        </DialogTitle>
+        <form onSubmit={handleAdd}>
+          <DialogContent dividers>
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
+              <TextField label="Title" required fullWidth size="small" sx={{ gridColumn: { sm: 'span 2' } }} value={form.title} onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))} />
+              <TextField label="Author / Publisher" required fullWidth size="small" value={form.author} onChange={(e) => setForm((f) => ({ ...f, author: e.target.value }))} />
+              <TextField select label="Resource Type" fullWidth size="small" value={form.type} onChange={(e) => setForm((f) => ({ ...f, type: e.target.value }))}>
+                {['E-Book', 'Journal', 'Audiobook', 'Reference'].map((opt) => <MenuItem key={opt} value={opt}>{opt}</MenuItem>)}
+              </TextField>
+              <TextField label="Category" fullWidth size="small" value={form.category} onChange={(e) => setForm((f) => ({ ...f, category: e.target.value }))} />
+              <TextField label="Format" fullWidth size="small" value={form.format} onChange={(e) => setForm((f) => ({ ...f, format: e.target.value }))} placeholder="PDF / EPUB / Web" />
+              <TextField label="HTTPS URL" type="url" required fullWidth size="small" sx={{ gridColumn: { sm: 'span 2' } }} placeholder="https://..." value={form.url} onChange={(e) => setForm((f) => ({ ...f, url: e.target.value }))} />
+              <TextField label="Description" multiline rows={3} fullWidth size="small" sx={{ gridColumn: { sm: 'span 2' } }} value={form.description} onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))} />
+            </Box>
+          </DialogContent>
+          <DialogActions sx={{ px: 3, py: 2 }}>
+            <Button onClick={() => setShowAdd(false)}>Cancel</Button>
+            <Button type="submit" variant="contained" disabled={saving}>{saving ? 'Adding…' : 'Add Resource'}</Button>
+          </DialogActions>
+        </form>
+      </Dialog>
+    </Stack>
   );
 }

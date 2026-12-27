@@ -1,4 +1,5 @@
 import React from 'react';
+import { Box, Button, Paper, Stack, Typography } from '@mui/material';
 
 export default class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -33,87 +34,69 @@ export default class ErrorBoundary extends React.Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div
-          style={{
+        <Box
+          sx={{
             minHeight: '100vh',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            background: '#f6f3ed',
-            padding: 24,
-            fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
-            color: '#1b2621',
+            bgcolor: '#f6f3ed',
+            p: 3,
           }}
         >
-          <div
-            style={{
+          <Paper
+            elevation={0}
+            sx={{
               maxWidth: 460,
               width: '100%',
-              background: '#ffffff',
+              p: 4,
+              borderRadius: 4,
               border: '1px solid #e4ddd0',
-              borderRadius: 16,
-              padding: '36px 32px',
               textAlign: 'center',
               boxShadow: '0 12px 32px rgba(27, 58, 48, 0.08)',
             }}
           >
-            <div
-              style={{
+            <Box
+              sx={{
                 width: 52,
                 height: 52,
-                borderRadius: 14,
-                background: '#1b3a30',
+                borderRadius: 3,
+                bgcolor: '#1b3a30',
                 color: '#d9a75c',
                 display: 'inline-flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                fontSize: 24,
+                fontSize: 22,
                 fontWeight: 700,
-                marginBottom: 16,
+                mb: 2,
               }}
             >
               LV
-            </div>
-            <h1 style={{ fontFamily: "'Fraunces', Georgia, serif", fontSize: '1.5rem', margin: '0 0 8px' }}>
+            </Box>
+            <Typography variant="h5" sx={{ fontFamily: "'Fraunces', Georgia, serif", fontWeight: 600, mb: 1 }}>
               We hit a temporary snag
-            </h1>
-            <p style={{ fontSize: '0.92rem', color: '#5c6b63', margin: '0 0 22px', lineHeight: 1.55 }}>
+            </Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 3, lineHeight: 1.6 }}>
               The interface encountered an unexpected error. Your loans, holds, and reading list remain safe.
-            </p>
-            <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
-              <button
-                type="button"
+            </Typography>
+            <Stack direction="row" spacing={1.5} justifyContent="center" flexWrap="wrap">
+              <Button
+                variant="contained"
                 onClick={this.handleReload}
-                style={{
-                  padding: '10px 18px',
-                  borderRadius: 10,
-                  border: 'none',
-                  background: '#1b3a30',
-                  color: '#ffffff',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                }}
+                sx={{ bgcolor: '#1e4d3b', '&:hover': { bgcolor: '#143629' }, borderRadius: 2.5, textTransform: 'none', fontWeight: 600 }}
               >
                 Reload Page
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
+                variant="outlined"
                 onClick={this.handleResetAndReload}
-                style={{
-                  padding: '10px 18px',
-                  borderRadius: 10,
-                  border: '1px solid #d5ccc0',
-                  background: 'transparent',
-                  color: '#1b2621',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                }}
+                sx={{ borderColor: '#d5ccc0', color: '#1b2621', borderRadius: 2.5, textTransform: 'none', fontWeight: 600 }}
               >
                 Go Home
-              </button>
-            </div>
-          </div>
-        </div>
+              </Button>
+            </Stack>
+          </Paper>
+        </Box>
       );
     }
     return this.props.children;

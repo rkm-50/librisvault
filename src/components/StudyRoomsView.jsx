@@ -1,17 +1,29 @@
 import React, { useState, useEffect } from 'react';
-import { Calendar, Users, MapPin, CheckCircle2, XCircle, Wifi, Clock, Sun, Monitor, PenTool, Zap, VolumeX, Armchair } from 'lucide-react';
+import {
+  Box,
+  Paper,
+  Card,
+  CardContent,
+  Typography,
+  Button,
+  Chip,
+  Stack,
+  TextField,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  IconButton,
+  Skeleton,
+} from '@mui/material';
+import CloseIcon from '@mui/icons-material/Close';
+import GroupOutlinedIcon from '@mui/icons-material/GroupOutlined';
+import LocationOnOutlinedIcon from '@mui/icons-material/LocationOnOutlined';
+import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutlined';
+import CancelOutlinedIcon from '@mui/icons-material/CancelOutlined';
+import AccessTimeIcon from '@mui/icons-material/AccessTime';
+import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import { api } from '../lib/api';
-
-function getAmenityIcon(label) {
-  const s = String(label || '').toLowerCase();
-  if (s.includes('daylight') || s.includes('light') || s.includes('window')) return <Sun size={11} />;
-  if (s.includes('chair') || s.includes('ergonomic') || s.includes('desk')) return <Armchair size={11} />;
-  if (s.includes('projector') || s.includes('screen') || s.includes('display') || s.includes('monitor')) return <Monitor size={11} />;
-  if (s.includes('board') || s.includes('whiteboard') || s.includes('marker')) return <PenTool size={11} />;
-  if (s.includes('power') || s.includes('plug') || s.includes('outlet') || s.includes('charging')) return <Zap size={11} />;
-  if (s.includes('quiet') || s.includes('sound') || s.includes('acoustic')) return <VolumeX size={11} />;
-  return <Wifi size={11} />;
-}
 
 function todayIso() {
   try {
@@ -81,176 +93,174 @@ export default function StudyRoomsView({ user, isAdmin, onSignIn, onNotify }) {
   }
 
   return (
-    <div>
-      <div className="page-header">
-        <div>
-          <h1>Study Rooms &amp; Quiet Pods</h1>
-          <p className="page-subtitle">
+    <Stack spacing={3}>
+      <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} spacing={2}>
+        <Box>
+          <Typography variant="h4" sx={{ fontSize: { xs: '1.5rem', md: '1.85rem' } }}>
+            Study Rooms &amp; Quiet Pods
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
             Reserve solo focus desks, collaboration rooms, or media booths (up to 2 slots per day).
-          </p>
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <Calendar size={17} color="#1e4d3b" />
-          <input
+          </Typography>
+        </Box>
+        <Stack direction="row" spacing={1} alignItems="center">
+          <CalendarMonthIcon color="primary" />
+          <TextField
             type="date"
-            aria-label="Booking date"
+            size="small"
             value={date}
-            min={todayIso()}
             onChange={(e) => setDate(e.target.value)}
-            className="select-input"
-            style={{ height: 38, padding: '0 12px' }}
+            slotProps={{ htmlInput: { min: todayIso(), 'aria-label': 'Booking date' } }}
           />
-        </div>
-      </div>
+        </Stack>
+      </Stack>
 
       {loading ? (
-        <div className="skeleton-grid">
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' }, gap: 2 }}>
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="skeleton-card" style={{ height: 220 }} />
+            <Skeleton key={i} variant="rounded" height={230} />
           ))}
-        </div>
+        </Box>
       ) : (
-        <div className="rooms-grid">
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' }, gap: 2.5 }}>
           {rooms.map((room) => (
-            <article key={room.id} className="panel room-card" style={{ marginBottom: 0 }}>
-              <div className="room-card-head">
-                <div>
-                  <span className="badge badge-info" style={{ marginBottom: 6 }}>{room.type}</span>
-                  <h3>{room.name}</h3>
-                  <div className="table-secondary" style={{ display: 'flex', gap: 12, marginTop: 4, flexWrap: 'wrap' }}>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                      <MapPin size={13} /> {room.floor}
-                    </span>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                      <Users size={13} /> Up to {room.capacity}
-                    </span>
-                  </div>
-                </div>
-              </div>
+            <Card key={room.id} variant="outlined">
+              <CardContent sx={{ p: 2.5 }}>
+                <Chip label={room.type} size="small" color="info" sx={{ mb: 1 }} />
+                <Typography variant="h6" sx={{ fontFamily: "'Fraunces', Georgia, serif", fontWeight: 600 }}>
+                  {room.name}
+                </Typography>
+                <Stack direction="row" spacing={2} sx={{ mt: 0.5, mb: 1.5 }} flexWrap="wrap">
+                  <Stack direction="row" spacing={0.5} alignItems="center">
+                    <LocationOnOutlinedIcon sx={{ fontSize: 15, color: 'text.secondary' }} />
+                    <Typography variant="caption" color="text.secondary">{room.floor}</Typography>
+                  </Stack>
+                  <Stack direction="row" spacing={0.5} alignItems="center">
+                    <GroupOutlinedIcon sx={{ fontSize: 15, color: 'text.secondary' }} />
+                    <Typography variant="caption" color="text.secondary">Up to {room.capacity}</Typography>
+                  </Stack>
+                </Stack>
 
-              <p style={{ fontSize: '0.86rem', color: 'var(--ink-secondary)', margin: '10px 0 12px', lineHeight: 1.5 }}>
-                {room.description}
-              </p>
+                <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5, lineHeight: 1.55 }}>
+                  {room.description}
+                </Typography>
 
-              <div className="amenity-row">
-                {(room.amenities || []).map((a) => (
-                  <span key={a} className="amenity-tag">
-                    {getAmenityIcon(a)} {a}
-                  </span>
-                ))}
-              </div>
+                <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap sx={{ mb: 2 }}>
+                  {(room.amenities || []).map((a) => (
+                    <Chip key={a} label={a} size="small" variant="outlined" sx={{ height: 24, fontSize: '0.72rem' }} />
+                  ))}
+                </Stack>
 
-              <div className="slot-section-label">
-                <Clock size={13} /> Time Slots for {date}
-              </div>
-              <div className="slots-grid">
-                {(room.slots || []).map((s) => {
-                  if (s.status === 'available') {
+                <Stack direction="row" spacing={0.75} alignItems="center" sx={{ mb: 1 }}>
+                  <AccessTimeIcon sx={{ fontSize: 15, color: 'text.secondary' }} />
+                  <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                    Time Slots for {date}
+                  </Typography>
+                </Stack>
+
+                <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))', gap: 1 }}>
+                  {(room.slots || []).map((s) => {
+                    if (s.status === 'available') {
+                      return (
+                        <Button
+                          key={s.slot}
+                          variant="outlined"
+                          color="primary"
+                          size="small"
+                          disabled={busy}
+                          onClick={() => {
+                            if (!user) return onSignIn();
+                            setBookingTarget({ room, slot: s.slot });
+                          }}
+                          sx={{ flexDirection: 'column', py: 0.75, lineHeight: 1.25 }}
+                        >
+                          <strong>{s.slot}</strong>
+                          <span style={{ fontSize: '0.68rem' }}>Available</span>
+                        </Button>
+                      );
+                    }
+                    if (s.status === 'mine') {
+                      return (
+                        <Button
+                          key={s.slot}
+                          variant="contained"
+                          color="success"
+                          size="small"
+                          disabled={busy}
+                          onClick={() => handleCancel(s.bookingId, `${room.name} (${s.slot})`)}
+                          sx={{ flexDirection: 'column', py: 0.75, lineHeight: 1.25 }}
+                        >
+                          <strong>{s.slot}</strong>
+                          <span style={{ fontSize: '0.68rem', display: 'inline-flex', alignItems: 'center', gap: 2 }}>
+                            <CheckCircleOutlineIcon sx={{ fontSize: 11 }} /> Cancel
+                          </span>
+                        </Button>
+                      );
+                    }
                     return (
-                      <button
+                      <Paper
                         key={s.slot}
-                        type="button"
-                        className="slot-btn available"
-                        disabled={busy}
-                        onClick={() => {
-                          if (!user) {
-                            onSignIn();
-                            return;
-                          }
-                          setBookingTarget({ room, slot: s.slot });
-                        }}
+                        variant="outlined"
+                        sx={{ p: 0.75, textAlign: 'center', bgcolor: 'action.hover', opacity: 0.75 }}
                       >
-                        <strong>{s.slot}</strong>
-                        <span>Available</span>
-                      </button>
-                    );
-                  }
-                  if (s.status === 'mine') {
-                    return (
-                      <button
-                        key={s.slot}
-                        type="button"
-                        className="slot-btn mine"
-                        disabled={busy}
-                        title="Click to cancel your reservation"
-                        onClick={() => handleCancel(s.bookingId, `${room.name} (${s.slot})`)}
-                      >
-                        <strong>{s.slot}</strong>
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>
-                          <CheckCircle2 size={11} /> Booked · Cancel
-                        </span>
-                      </button>
-                    );
-                  }
-                  return (
-                    <div key={s.slot} className="slot-btn booked">
-                      <strong>{s.slot}</strong>
-                      <span>
+                        <Typography variant="caption" sx={{ fontWeight: 700, display: 'block' }}>{s.slot}</Typography>
                         {isAdmin && s.bookingId ? (
-                          <button
-                            type="button"
-                            style={{ border: 'none', background: 'transparent', color: '#9b2c2c', padding: 0, fontSize: '0.7rem', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 3 }}
+                          <Button
+                            size="small"
+                            color="error"
+                            startIcon={<CancelOutlinedIcon sx={{ fontSize: '12px !important' }} />}
+                            sx={{ p: 0, fontSize: '0.65rem', minWidth: 0 }}
                             onClick={() => handleCancel(s.bookingId, `${room.name} (${s.slot}) — ${s.bookedByLabel}`)}
                           >
-                            <XCircle size={11} /> {s.bookedByLabel}
-                          </button>
+                            {s.bookedByLabel}
+                          </Button>
                         ) : (
-                          'Reserved'
+                          <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.68rem' }}>Reserved</Typography>
                         )}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            </article>
+                      </Paper>
+                    );
+                  })}
+                </Box>
+              </CardContent>
+            </Card>
           ))}
-        </div>
+        </Box>
       )}
 
-      {bookingTarget && (
-        <div className="overlay" role="dialog" aria-modal="true" aria-label="Confirm room booking">
-          <div className="modal" style={{ maxWidth: 440 }}>
-            <div className="modal-header">
-              <h2>Reserve Study Space</h2>
-              <button type="button" className="close-icon-btn" onClick={() => setBookingTarget(null)}>
-                <XCircle size={18} />
-              </button>
-            </div>
-            <form onSubmit={handleConfirmBook}>
-              <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                <div className="meta-list" style={{ margin: 0 }}>
-                  <div>
-                    <div className="meta-item-label">Room</div>
-                    <div className="meta-item-value">{bookingTarget.room.name}</div>
-                  </div>
-                  <div>
-                    <div className="meta-item-label">Date &amp; Slot</div>
-                    <div className="meta-item-value">{date} · {bookingTarget.slot}</div>
-                  </div>
-                </div>
-                <div className="form-field">
-                  <label htmlFor="rm-purpose">Study Purpose (Optional)</label>
-                  <input
-                    id="rm-purpose"
-                    maxLength={200}
-                    value={purpose}
-                    onChange={(e) => setPurpose(e.target.value)}
-                    placeholder="e.g., Group project prep, exam revision…"
-                  />
-                </div>
-              </div>
-              <div className="modal-footer">
-                <button type="button" className="btn btn-secondary" onClick={() => setBookingTarget(null)}>
-                  Cancel
-                </button>
-                <button type="submit" className="btn btn-primary" disabled={busy}>
-                  {busy ? 'Booking…' : 'Confirm Reservation'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-    </div>
+      <Dialog open={Boolean(bookingTarget)} onClose={() => setBookingTarget(null)} maxWidth="xs" fullWidth>
+        <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontFamily: "'Fraunces', Georgia, serif" }}>
+          Reserve Study Space
+          <IconButton onClick={() => setBookingTarget(null)} size="small"><CloseIcon /></IconButton>
+        </DialogTitle>
+        <form onSubmit={handleConfirmBook}>
+          <DialogContent dividers>
+            <Stack spacing={2}>
+              <Paper variant="outlined" sx={{ p: 1.5, bgcolor: 'action.hover' }}>
+                <Typography variant="caption" color="text.secondary">Room</Typography>
+                <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>{bookingTarget?.room?.name}</Typography>
+                <Typography variant="caption" color="primary" sx={{ fontWeight: 600 }}>
+                  {date} · {bookingTarget?.slot}
+                </Typography>
+              </Paper>
+              <TextField
+                label="Study Purpose (Optional)"
+                fullWidth
+                size="small"
+                placeholder="e.g., Group project prep, exam revision…"
+                value={purpose}
+                onChange={(e) => setPurpose(e.target.value)}
+                slotProps={{ htmlInput: { maxLength: 200 } }}
+              />
+            </Stack>
+          </DialogContent>
+          <DialogActions sx={{ px: 3, py: 2 }}>
+            <Button onClick={() => setBookingTarget(null)}>Cancel</Button>
+            <Button type="submit" variant="contained" disabled={busy}>
+              {busy ? 'Booking…' : 'Confirm Reservation'}
+            </Button>
+          </DialogActions>
+        </form>
+      </Dialog>
+    </Stack>
   );
 }

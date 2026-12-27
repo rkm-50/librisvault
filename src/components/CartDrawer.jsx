@@ -1,14 +1,25 @@
 import React, { useState, useMemo } from 'react';
 import {
-  X,
-  ShoppingBag,
-  Trash2,
-  Tag,
-  CheckCircle2,
-  AlertCircle,
-  ArrowRight,
-  Sparkles,
-} from 'lucide-react';
+  Drawer,
+  Box,
+  Typography,
+  IconButton,
+  Button,
+  Stack,
+  Chip,
+  Paper,
+  TextField,
+  Alert,
+  Divider,
+  Card,
+} from '@mui/material';
+import CloseIcon from '@mui/icons-material/Close';
+import ShoppingBagOutlinedIcon from '@mui/icons-material/ShoppingBagOutlined';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined';
+import LocalOfferOutlinedIcon from '@mui/icons-material/LocalOfferOutlined';
+import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutlined';
+import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
+import AutoAwesomeOutlinedIcon from '@mui/icons-material/AutoAwesomeOutlined';
 import BookCover from './BookCover';
 
 const DURATION_OPTIONS = [
@@ -38,9 +49,7 @@ export default function CartDrawer({
   const [busy, setBusy] = useState(false);
 
   const selectedDuration = DURATION_OPTIONS.find((d) => d.days === durationDays) || DURATION_OPTIONS[1];
-  const couponBalance = user
-    ? Math.max(0, Number(coupon?.balance ?? 10))
-    : 10; // Preview welcome ₹10 offer for signed-out visitors
+  const couponBalance = user ? Math.max(0, Number(coupon?.balance ?? 10)) : 10;
   const couponCode = coupon?.code || 'WELCOME10';
 
   const summary = useMemo(() => {
@@ -55,8 +64,6 @@ export default function CartDrawer({
   const overQuota = user && items.length > remainingQuota;
   const outOfStockItems = items.filter((b) => Number(b.availableCopies ?? 1) <= 0);
   const hasOutOfStock = outOfStockItems.length > 0;
-
-  if (!open) return null;
 
   function handleApplyCode(e) {
     e.preventDefault();
@@ -97,229 +104,290 @@ export default function CartDrawer({
   }
 
   return (
-    <div className="drawer-overlay" role="dialog" aria-modal="true" aria-label="Library Cart" onClick={onClose}>
-      <aside className="drawer cart-drawer" onClick={(e) => e.stopPropagation()}>
-        <div className="cart-drawer-head">
-          <div style={{ minWidth: 0 }}>
-            <h2 style={{ display: 'flex', alignItems: 'center', gap: 8, margin: 0, fontSize: '1.2rem' }}>
-              <ShoppingBag size={19} color="#1e4d3b" />
+    <Drawer
+      anchor="right"
+      open={Boolean(open)}
+      onClose={onClose}
+      slotProps={{
+        paper: {
+          sx: {
+            width: { xs: '100vw', sm: 420 },
+            display: 'flex',
+            flexDirection: 'column',
+          },
+        },
+      }}
+    >
+      <Box sx={{ px: 2.5, py: 2, borderBottom: 1, borderColor: 'divider', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+        <Box sx={{ minWidth: 0 }}>
+          <Stack direction="row" spacing={1} alignItems="center">
+            <ShoppingBagOutlinedIcon color="primary" fontSize="small" />
+            <Typography variant="h6" sx={{ fontFamily: "'Fraunces', Georgia, serif", fontWeight: 600 }}>
               Your Cart
-              <span className="badge badge-neutral" style={{ marginLeft: 2 }}>
-                {items.length} {items.length === 1 ? 'book' : 'books'}
-              </span>
-            </h2>
-            <p className="table-secondary" style={{ margin: '3px 0 0', fontSize: '0.78rem' }}>
-              {user
-                ? `Quota left: ${remainingQuota} of ${maxActiveLoans} active books`
-                : 'Sign in to claim your ₹10 welcome coupon & checkout'}
-            </p>
-          </div>
-          <button type="button" className="close-icon-btn" style={{ flexShrink: 0 }} onClick={onClose} aria-label="Close cart">
-            <X size={20} />
-          </button>
-        </div>
+            </Typography>
+            <Chip label={`${items.length} ${items.length === 1 ? 'book' : 'books'}`} size="small" />
+          </Stack>
+          <Typography variant="caption" color="text.secondary">
+            {user
+              ? `Quota left: ${remainingQuota} of ${maxActiveLoans} active books`
+              : 'Sign in to claim your ₹10 welcome coupon & checkout'}
+          </Typography>
+        </Box>
+        <IconButton onClick={onClose} aria-label="Close cart" size="small">
+          <CloseIcon />
+        </IconButton>
+      </Box>
 
-        <div className="cart-drawer-body">
-          {items.length === 0 ? (
-            <div className="empty-state" style={{ padding: '48px 18px', border: 'none', background: 'transparent' }}>
-              <div className="empty-icon"><ShoppingBag size={24} /></div>
-              <h3>Your cart is empty</h3>
-              <p>Add books from the catalog to borrow multiple titles in one quick checkout.</p>
-              <div className="cart-welcome-hint">
-                <Sparkles size={15} color="#b47b2b" />
-                <span>
-                  Use <strong>WELCOME10</strong> for <strong>₹{couponBalance} off</strong> reading fees!
-                </span>
-              </div>
-              <button type="button" className="btn btn-primary" style={{ marginTop: 14 }} onClick={onClose}>
-                Browse 1,000+ Books
-              </button>
-            </div>
-          ) : (
-            <>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-                <span style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--ink-muted)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+      <Box sx={{ flex: 1, overflowY: 'auto', p: 2.5 }}>
+        {items.length === 0 ? (
+          <Stack alignItems="center" textAlign="center" spacing={1.5} sx={{ py: 6, px: 2 }}>
+            <Box
+              sx={{
+                width: 56,
+                height: 56,
+                borderRadius: 3,
+                bgcolor: 'action.hover',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <ShoppingBagOutlinedIcon color="primary" />
+            </Box>
+            <Typography variant="h6" sx={{ fontFamily: "'Fraunces', Georgia, serif" }}>
+              Your cart is empty
+            </Typography>
+            <Typography variant="body2" color="text.secondary">
+              Add books from the catalog to borrow multiple titles in one quick checkout.
+            </Typography>
+            <Paper
+              variant="outlined"
+              sx={{ px: 2, py: 1, display: 'inline-flex', alignItems: 'center', gap: 1, bgcolor: 'rgba(180,123,43,0.08)' }}
+            >
+              <AutoAwesomeOutlinedIcon fontSize="small" color="secondary" />
+              <Typography variant="caption">
+                Use <strong>WELCOME10</strong> for <strong>₹{couponBalance} off</strong> reading fees!
+              </Typography>
+            </Paper>
+            <Button variant="contained" onClick={onClose} sx={{ mt: 1 }}>
+              Browse 5,000+ Books
+            </Button>
+          </Stack>
+        ) : (
+          <Stack spacing={2.5}>
+            <Box>
+              <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1.25 }}>
+                <Typography variant="overline" color="text.secondary" sx={{ fontWeight: 700, letterSpacing: '0.06em' }}>
                   Cart Items ({items.length})
-                </span>
-                <button
-                  type="button"
-                  onClick={onClearCart}
-                  style={{ background: 'none', border: 'none', color: '#9b2c2c', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer' }}
-                >
+                </Typography>
+                <Button size="small" color="error" onClick={onClearCart}>
                   Clear All
-                </button>
-              </div>
+                </Button>
+              </Stack>
 
-              <div className="cart-items-list">
+              <Stack spacing={1.25}>
                 {items.map((book) => (
-                  <div key={book.id} className="cart-item-row">
-                    <div className="cart-item-thumb" style={{ overflow: 'hidden', flexShrink: 0 }}>
-                      <BookCover
-                        src={book.coverUrl}
-                        alt={book.title}
-                        category={book.category}
-                        size="sm"
-                      />
-                    </div>
-                    <div className="cart-item-info">
-                      <div className="cart-item-title">{book.title}</div>
-                      <div className="cart-item-author">{book.author}</div>
-                      <div className="cart-item-meta">
-                        <span className="cover-shelf">{book.shelfLocation}</span>
-                        <span className="cart-item-price">₹{selectedDuration.fee}</span>
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      className="cart-remove-btn"
+                  <Card key={book.id} variant="outlined" sx={{ p: 1.25, display: 'flex', gap: 1.5, alignItems: 'center' }}>
+                    <Box sx={{ width: 52, height: 68, borderRadius: 1.5, overflow: 'hidden', position: 'relative', flexShrink: 0 }}>
+                      <BookCover src={book.coverUrl} alt={book.title} category={book.category} size="sm" />
+                    </Box>
+                    <Box sx={{ flex: 1, minWidth: 0 }}>
+                      <Typography variant="subtitle2" noWrap sx={{ fontWeight: 700 }}>
+                        {book.title}
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block', mb: 0.75 }}>
+                        {book.author}
+                      </Typography>
+                      <Stack direction="row" justifyContent="space-between" alignItems="center">
+                        <Chip label={book.shelfLocation} size="small" variant="outlined" sx={{ height: 22, fontSize: '0.68rem' }} />
+                        <Typography variant="subtitle2" color="primary" sx={{ fontWeight: 700 }}>
+                          ₹{selectedDuration.fee}
+                        </Typography>
+                      </Stack>
+                    </Box>
+                    <IconButton
+                      size="small"
+                      color="error"
                       onClick={() => onRemoveItem(book.id)}
                       aria-label={`Remove ${book.title} from cart`}
                     >
-                      <Trash2 size={15} />
-                    </button>
-                  </div>
+                      <DeleteOutlineIcon fontSize="small" />
+                    </IconButton>
+                  </Card>
                 ))}
-              </div>
+              </Stack>
+            </Box>
 
-              {/* Loan Duration Selector */}
-              <div className="cart-section">
-                <div className="cart-section-label">Borrow Duration</div>
-                <div className="cart-duration-grid">
-                  {DURATION_OPTIONS.map((opt) => (
-                    <button
+            <Box>
+              <Typography variant="overline" color="text.secondary" sx={{ fontWeight: 700, display: 'block', mb: 1 }}>
+                Borrow Duration
+              </Typography>
+              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 1 }}>
+                {DURATION_OPTIONS.map((opt) => {
+                  const active = durationDays === opt.days;
+                  return (
+                    <Paper
                       key={opt.days}
+                      component="button"
                       type="button"
-                      className={`cart-duration-chip ${durationDays === opt.days ? 'active' : ''}`}
+                      variant="outlined"
                       onClick={() => setDurationDays(opt.days)}
+                      sx={{
+                        p: 1,
+                        cursor: 'pointer',
+                        textAlign: 'center',
+                        borderColor: active ? 'primary.main' : 'divider',
+                        bgcolor: active ? 'primary.main' : 'background.paper',
+                        color: active ? '#ffffff' : 'text.primary',
+                        transition: 'all 150ms ease',
+                      }}
                     >
-                      <strong>{opt.label}</strong>
-                      <span>₹{opt.fee}/book</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
+                      <Typography variant="caption" sx={{ fontWeight: 700, display: 'block' }}>
+                        {opt.label}
+                      </Typography>
+                      <Typography variant="caption" sx={{ opacity: active ? 0.9 : 0.7, fontSize: '0.68rem' }}>
+                        ₹{opt.fee}/book
+                      </Typography>
+                    </Paper>
+                  );
+                })}
+              </Box>
+            </Box>
 
-              {/* Coupon Wallet Box */}
-              <div className="cart-coupon-card">
-                <div className="cart-coupon-top">
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <Tag size={16} color="#b47b2b" />
-                    <div>
-                      <div style={{ fontWeight: 700, fontSize: '0.88rem', letterSpacing: '0.02em' }}>
+            <Paper variant="outlined" sx={{ p: 1.75, bgcolor: 'rgba(180,123,43,0.06)', borderColor: 'rgba(180,123,43,0.35)' }}>
+              <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1} sx={{ mb: 1.25 }}>
+                <Stack direction="row" spacing={1} alignItems="center">
+                  <LocalOfferOutlinedIcon color="secondary" fontSize="small" />
+                  <Box>
+                    <Stack direction="row" spacing={0.75} alignItems="center">
+                      <Typography variant="subtitle2" sx={{ fontWeight: 700, fontFamily: 'monospace' }}>
                         {couponCode}
-                        {!user && <span className="badge badge-warn" style={{ marginLeft: 6 }}>New Member Gift</span>}
-                      </div>
-                      <div className="table-secondary" style={{ fontSize: '0.76rem' }}>
-                        {couponBalance > 0
-                          ? `₹${couponBalance} fee discount available in your wallet`
-                          : 'Welcome coupon balance fully used'}
-                      </div>
-                    </div>
-                  </div>
-                  {couponBalance > 0 && (
-                    <button
-                      type="button"
-                      className={`btn btn-sm ${applyCoupon ? 'btn-brass' : 'btn-secondary'}`}
-                      onClick={() => setApplyCoupon((v) => !v)}
-                    >
-                      {applyCoupon ? 'Applied ✓' : 'Apply'}
-                    </button>
-                  )}
-                </div>
-
-                <form onSubmit={handleApplyCode} className="cart-coupon-form">
-                  <input
-                    className="mono"
-                    value={couponInput}
-                    onChange={(e) => setCouponInput(e.target.value)}
-                    placeholder="Enter coupon code"
-                    maxLength={32}
-                    aria-label="Coupon code"
-                  />
-                  <button type="submit" className="btn btn-secondary btn-sm">
-                    Check
-                  </button>
-                </form>
-
-                {couponError && (
-                  <div style={{ fontSize: '0.76rem', color: '#9b2c2c', marginTop: 6, display: 'flex', gap: 4, alignItems: 'center' }}>
-                    <AlertCircle size={13} /> {couponError}
-                  </div>
+                      </Typography>
+                      {!user && <Chip label="Gift" size="small" color="secondary" sx={{ height: 18, fontSize: '0.65rem' }} />}
+                    </Stack>
+                    <Typography variant="caption" color="text.secondary">
+                      {couponBalance > 0
+                        ? `₹${couponBalance} fee discount available`
+                        : 'Welcome coupon balance used'}
+                    </Typography>
+                  </Box>
+                </Stack>
+                {couponBalance > 0 && (
+                  <Button
+                    size="small"
+                    variant={applyCoupon ? 'contained' : 'outlined'}
+                    color="secondary"
+                    onClick={() => setApplyCoupon((v) => !v)}
+                  >
+                    {applyCoupon ? 'Applied ✓' : 'Apply'}
+                  </Button>
                 )}
+              </Stack>
 
-                {summary.discount > 0 && (
-                  <div className="cart-savings-pill">
-                    <CheckCircle2 size={14} />
-                    You save <strong>₹{summary.discount}</strong> with {couponCode}!
-                  </div>
-                )}
-              </div>
+              <Stack component="form" direction="row" spacing={1} onSubmit={handleApplyCode}>
+                <TextField
+                  size="small"
+                  fullWidth
+                  value={couponInput}
+                  onChange={(e) => setCouponInput(e.target.value)}
+                  placeholder="Enter coupon code"
+                  slotProps={{ htmlInput: { maxLength: 32, 'aria-label': 'Coupon code' } }}
+                />
+                <Button type="submit" variant="outlined" size="small">
+                  Check
+                </Button>
+              </Stack>
 
-              {/* Price Summary */}
-              <div className="cart-summary-card">
-                <div className="cart-summary-row">
-                  <span>Reading Fee ({items.length} × ₹{selectedDuration.fee})</span>
-                  <span>₹{summary.subtotal}</span>
-                </div>
-                <div className="cart-summary-row discount">
-                  <span>Coupon Discount ({applyCoupon && summary.discount > 0 ? couponCode : 'none'})</span>
-                  <span>−₹{summary.discount}</span>
-                </div>
-                <div className="cart-summary-divider" />
-                <div className="cart-summary-row total">
-                  <span>Total Payable</span>
-                  <span>₹{summary.total}</span>
-                </div>
+              {couponError && (
+                <Alert severity="error" sx={{ mt: 1, py: 0 }}>
+                  {couponError}
+                </Alert>
+              )}
+
+              {summary.discount > 0 && (
+                <Chip
+                  icon={<CheckCircleOutlineIcon />}
+                  label={`You save ₹${summary.discount} with ${couponCode}!`}
+                  color="success"
+                  size="small"
+                  variant="outlined"
+                  sx={{ mt: 1.25, width: '100%', justifyContent: 'flex-start' }}
+                />
+              )}
+            </Paper>
+
+            <Paper variant="outlined" sx={{ p: 2 }}>
+              <Stack spacing={1}>
+                <Stack direction="row" justifyContent="space-between">
+                  <Typography variant="body2" color="text.secondary">
+                    Reading Fee ({items.length} × ₹{selectedDuration.fee})
+                  </Typography>
+                  <Typography variant="body2" sx={{ fontWeight: 600 }}>₹{summary.subtotal}</Typography>
+                </Stack>
+                <Stack direction="row" justifyContent="space-between">
+                  <Typography variant="body2" color="success.main">
+                    Coupon Discount ({applyCoupon && summary.discount > 0 ? couponCode : 'none'})
+                  </Typography>
+                  <Typography variant="body2" color="success.main" sx={{ fontWeight: 600 }}>
+                    −₹{summary.discount}
+                  </Typography>
+                </Stack>
+                <Divider />
+                <Stack direction="row" justifyContent="space-between" alignItems="center">
+                  <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>Total Payable</Typography>
+                  <Typography variant="h6" color="primary" sx={{ fontWeight: 700 }}>₹{summary.total}</Typography>
+                </Stack>
                 {user && couponBalance > 0 && (
-                  <div className="cart-summary-note">
+                  <Typography variant="caption" color="text.secondary">
                     Wallet balance after this order: <strong>₹{summary.remainingWallet}</strong>
-                  </div>
+                  </Typography>
                 )}
-              </div>
+              </Stack>
+            </Paper>
 
-              {hasOutOfStock && (
-                <div className="inline-banner" role="alert" style={{ background: '#fbeaea', color: '#9b2c2c', borderColor: 'rgba(155,44,44,0.25)', marginTop: 10 }}>
-                  {outOfStockItems.length === 1
-                    ? `“${outOfStockItems[0].title}” just went out of stock. Remove it to continue.`
-                    : `${outOfStockItems.length} books in your cart are out of stock. Remove them to continue.`}
-                </div>
-              )}
+            {hasOutOfStock && (
+              <Alert severity="error">
+                {outOfStockItems.length === 1
+                  ? `“${outOfStockItems[0].title}” just went out of stock. Remove it to continue.`
+                  : `${outOfStockItems.length} books in your cart are out of stock. Remove them to continue.`}
+              </Alert>
+            )}
 
-              {overQuota && (
-                <div className="inline-banner" role="alert" style={{ background: '#fbeaea', color: '#9b2c2c', borderColor: 'rgba(155,44,44,0.25)', marginTop: 10 }}>
-                  Remove {items.length - remainingQuota} book(s) to stay within your {maxActiveLoans}-book borrowing limit.
-                </div>
-              )}
-            </>
-          )}
-        </div>
-
-        {items.length > 0 && (
-          <div className="drawer-footer" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 8 }}>
-            <button
-              type="button"
-              className="btn btn-primary"
-              style={{ width: '100%', height: 44, justifyContent: 'space-between', padding: '0 18px' }}
-              disabled={busy || overQuota || hasOutOfStock}
-              onClick={handleCheckoutClick}
-            >
-              <span>
-                {!user
-                  ? 'Sign In & Claim ₹10 Off'
-                  : busy
-                    ? 'Processing Order…'
-                    : summary.total === 0
-                      ? 'Place Free Order'
-                      : 'Place Order & Pay'}
-              </span>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                <strong>₹{summary.total}</strong>
-                <ArrowRight size={16} />
-              </span>
-            </button>
-          </div>
+            {overQuota && (
+              <Alert severity="error">
+                Remove {items.length - remainingQuota} book(s) to stay within your {maxActiveLoans}-book limit.
+              </Alert>
+            )}
+          </Stack>
         )}
-      </aside>
-    </div>
+      </Box>
+
+      {items.length > 0 && (
+        <Box sx={{ p: 2, borderTop: 1, borderColor: 'divider' }}>
+          <Button
+            variant="contained"
+            size="large"
+            fullWidth
+            disabled={busy || overQuota || hasOutOfStock}
+            onClick={handleCheckoutClick}
+            sx={{ justifyContent: 'space-between', py: 1.4, px: 2.25 }}
+          >
+            <span>
+              {!user
+                ? 'Sign In & Claim ₹10 Off'
+                : busy
+                  ? 'Processing Order…'
+                  : summary.total === 0
+                    ? 'Place Free Order'
+                    : 'Place Order & Pay'}
+            </span>
+            <Stack direction="row" spacing={0.75} alignItems="center">
+              <strong>₹{summary.total}</strong>
+              <ArrowForwardIcon fontSize="small" />
+            </Stack>
+          </Button>
+        </Box>
+      )}
+    </Drawer>
   );
 }

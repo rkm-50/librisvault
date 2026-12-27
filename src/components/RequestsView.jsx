@@ -1,15 +1,37 @@
 import React, { useState, useEffect } from 'react';
-import { ThumbsUp, Plus, Lightbulb, Trash2, X } from 'lucide-react';
+import {
+  Box,
+  Paper,
+  Typography,
+  Button,
+  Chip,
+  Stack,
+  TextField,
+  MenuItem,
+  IconButton,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  Divider,
+  Skeleton,
+} from '@mui/material';
+import ThumbUpOffAltIcon from '@mui/icons-material/ThumbUpOffAlt';
+import ThumbUpAltIcon from '@mui/icons-material/ThumbUpAlt';
+import AddIcon from '@mui/icons-material/Add';
+import LightbulbOutlinedIcon from '@mui/icons-material/LightbulbOutlined';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined';
+import CloseIcon from '@mui/icons-material/Close';
 import { api } from '../lib/api';
 
 const CATEGORIES = ['Fiction', 'Science', 'History', 'Technology', 'Philosophy', 'Economics'];
 
-const STATUS_BADGE = {
-  pending: 'badge-warn',
-  approved: 'badge-info',
-  ordered: 'badge-info',
-  available: 'badge-ok',
-  declined: 'badge-danger',
+const STATUS_COLOR = {
+  pending: 'warning',
+  approved: 'info',
+  ordered: 'info',
+  available: 'success',
+  declined: 'error',
 };
 
 export default function RequestsView({ user, isAdmin, onSignIn, onNotify }) {
@@ -17,13 +39,7 @@ export default function RequestsView({ user, isAdmin, onSignIn, onNotify }) {
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [form, setForm] = useState({
-    title: '',
-    author: '',
-    isbn: '',
-    category: 'Fiction',
-    reason: '',
-  });
+  const [form, setForm] = useState({ title: '', author: '', isbn: '', category: 'Fiction', reason: '' });
 
   async function load() {
     setLoading(true);
@@ -37,9 +53,7 @@ export default function RequestsView({ user, isAdmin, onSignIn, onNotify }) {
     }
   }
 
-  useEffect(() => {
-    load();
-  }, []);
+  useEffect(() => { load(); }, []);
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -58,10 +72,7 @@ export default function RequestsView({ user, isAdmin, onSignIn, onNotify }) {
   }
 
   async function handleUpvote(item) {
-    if (!user) {
-      onSignIn();
-      return;
-    }
+    if (!user) return onSignIn();
     try {
       const res = await api.toggleUpvoteRequest(item.id);
       setItems((prev) =>
@@ -83,9 +94,7 @@ export default function RequestsView({ user, isAdmin, onSignIn, onNotify }) {
   async function handleStatusChange(item, nextStatus) {
     try {
       await api.updateRequestStatus(item.id, nextStatus, '');
-      setItems((prev) =>
-        prev.map((r) => (r.id === item.id ? { ...r, status: nextStatus } : r))
-      );
+      setItems((prev) => prev.map((r) => (r.id === item.id ? { ...r, status: nextStatus } : r)));
       onNotify?.(`Updated "${item.title}" → ${nextStatus}`);
     } catch (err) {
       onNotify?.(err.message, 'error');
@@ -104,148 +113,120 @@ export default function RequestsView({ user, isAdmin, onSignIn, onNotify }) {
   }
 
   return (
-    <div>
-      <div className="page-header">
-        <div>
-          <h1>Book Requests &amp; Wishlist</h1>
-          <p className="page-subtitle">
+    <Stack spacing={3}>
+      <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} spacing={2}>
+        <Box>
+          <Typography variant="h4" sx={{ fontSize: { xs: '1.5rem', md: '1.85rem' } }}>
+            Book Requests &amp; Wishlist
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
             Suggest titles for the library to purchase and upvote requests from fellow readers.
-          </p>
-        </div>
-        <button
-          type="button"
-          className="btn btn-primary"
-          onClick={() => (user ? setShowModal(true) : onSignIn())}
-        >
-          <Plus size={16} /> Suggest a Book
-        </button>
-      </div>
+          </Typography>
+        </Box>
+        <Button variant="contained" startIcon={<AddIcon />} onClick={() => (user ? setShowModal(true) : onSignIn())}>
+          Suggest a Book
+        </Button>
+      </Stack>
 
       {loading ? (
-        <div className="skeleton-grid">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="skeleton-card" style={{ height: 120 }} />
-          ))}
-        </div>
+        <Stack spacing={1.5}>
+          {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} variant="rounded" height={96} />)}
+        </Stack>
       ) : items.length === 0 ? (
-        <div className="empty-state">
-          <div className="empty-icon"><Lightbulb size={22} /></div>
-          <h3>No book suggestions yet</h3>
-          <p>Be the first to recommend a book for the next library order.</p>
-          <button type="button" className="btn btn-primary" onClick={() => (user ? setShowModal(true) : onSignIn())}>
+        <Paper variant="outlined" sx={{ p: 6, textAlign: 'center', borderRadius: 4 }}>
+          <LightbulbOutlinedIcon color="secondary" sx={{ fontSize: 40, mb: 1 }} />
+          <Typography variant="h5" sx={{ mb: 0.75 }}>No book suggestions yet</Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 2.5 }}>
+            Be the first to recommend a book for the next library order.
+          </Typography>
+          <Button variant="contained" onClick={() => (user ? setShowModal(true) : onSignIn())}>
             Suggest a Book
-          </button>
-        </div>
+          </Button>
+        </Paper>
       ) : (
-        <div className="panel">
-          <div className="requests-list">
+        <Paper variant="outlined">
+          <Stack divider={<Divider />}>
             {items.map((item) => {
               const voted = user && (item.upvoterUids || []).includes(user.uid);
               return (
-                <div key={item.id} className="request-row">
-                  <button
-                    type="button"
-                    className={`upvote-btn ${voted ? 'voted' : ''}`}
+                <Stack key={item.id} direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems={{ sm: 'center' }} sx={{ p: 2.25 }}>
+                  <Button
+                    variant={voted ? 'contained' : 'outlined'}
+                    size="small"
                     onClick={() => handleUpvote(item)}
                     aria-label="Upvote book request"
+                    sx={{ minWidth: 64, flexDirection: 'column', py: 0.75, lineHeight: 1.2 }}
                   >
-                    <ThumbsUp size={15} />
+                    {voted ? <ThumbUpAltIcon fontSize="small" /> : <ThumbUpOffAltIcon fontSize="small" />}
                     <strong>{item.upvoteCount}</strong>
-                  </button>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                      <strong style={{ fontSize: '1.02rem' }}>{item.title}</strong>
-                      <span className={`badge ${STATUS_BADGE[item.status] || 'badge-neutral'}`}>
-                        {item.status}
-                      </span>
-                      <span className="badge badge-neutral">{item.category}</span>
-                    </div>
-                    <div className="table-secondary" style={{ marginTop: 2 }}>
+                  </Button>
+
+                  <Box sx={{ flex: 1, minWidth: 0 }}>
+                    <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
+                      <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>{item.title}</Typography>
+                      <Chip label={item.status} size="small" color={STATUS_COLOR[item.status] || 'default'} sx={{ textTransform: 'capitalize' }} />
+                      <Chip label={item.category} size="small" variant="outlined" />
+                    </Stack>
+                    <Typography variant="caption" color="text.secondary">
                       by {item.author} · Suggested by {item.requestedByName}
-                    </div>
+                    </Typography>
                     {item.reason && (
-                      <p style={{ fontSize: '0.84rem', color: 'var(--ink-secondary)', marginTop: 6 }}>
+                      <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75, fontStyle: 'italic' }}>
                         &ldquo;{item.reason}&rdquo;
-                      </p>
+                      </Typography>
                     )}
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+                  </Box>
+
+                  <Stack direction="row" spacing={1} alignItems="center">
                     {isAdmin && (
-                      <select
-                        className="select-input"
+                      <TextField
+                        select
+                        size="small"
                         value={item.status}
-                        aria-label="Moderation status"
                         onChange={(e) => handleStatusChange(item, e.target.value)}
+                        sx={{ minWidth: 130 }}
                       >
-                        <option value="pending">Pending</option>
-                        <option value="approved">Approved</option>
-                        <option value="ordered">Ordered</option>
-                        <option value="available">Available</option>
-                        <option value="declined">Declined</option>
-                      </select>
+                        {['pending', 'approved', 'ordered', 'available', 'declined'].map((st) => (
+                          <MenuItem key={st} value={st} sx={{ textTransform: 'capitalize' }}>{st}</MenuItem>
+                        ))}
+                      </TextField>
                     )}
                     {(isAdmin || (user && item.requestedByUid === user.uid)) && (
-                      <button
-                        type="button"
-                        className="close-icon-btn"
-                        aria-label="Delete request"
-                        onClick={() => handleDelete(item)}
-                      >
-                        <Trash2 size={15} />
-                      </button>
+                      <IconButton size="small" color="error" aria-label="Delete request" onClick={() => handleDelete(item)}>
+                        <DeleteOutlineIcon fontSize="small" />
+                      </IconButton>
                     )}
-                  </div>
-                </div>
+                  </Stack>
+                </Stack>
               );
             })}
-          </div>
-        </div>
+          </Stack>
+        </Paper>
       )}
 
-      {showModal && (
-        <div className="overlay" role="dialog" aria-modal="true" aria-label="Suggest a book">
-          <div className="modal" style={{ maxWidth: 480 }}>
-            <div className="modal-header">
-              <h2>Suggest a Book</h2>
-              <button type="button" className="close-icon-btn" onClick={() => setShowModal(false)}>
-                <X size={18} />
-              </button>
-            </div>
-            <form onSubmit={handleSubmit}>
-              <div className="modal-body">
-                <div className="form-grid">
-                  <div className="form-field full">
-                    <label htmlFor="rq-title">Book Title *</label>
-                    <input id="rq-title" required maxLength={200} value={form.title} onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))} />
-                  </div>
-                  <div className="form-field">
-                    <label htmlFor="rq-author">Author *</label>
-                    <input id="rq-author" required maxLength={150} value={form.author} onChange={(e) => setForm((f) => ({ ...f, author: e.target.value }))} />
-                  </div>
-                  <div className="form-field">
-                    <label htmlFor="rq-cat">Category</label>
-                    <select id="rq-cat" value={form.category} onChange={(e) => setForm((f) => ({ ...f, category: e.target.value }))}>
-                      {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
-                    </select>
-                  </div>
-                  <div className="form-field full">
-                    <label htmlFor="rq-isbn">ISBN (Optional)</label>
-                    <input id="rq-isbn" className="mono" maxLength={32} value={form.isbn} onChange={(e) => setForm((f) => ({ ...f, isbn: e.target.value }))} />
-                  </div>
-                  <div className="form-field full">
-                    <label htmlFor="rq-reason">Why should the library add this book?</label>
-                    <textarea id="rq-reason" maxLength={500} value={form.reason} onChange={(e) => setForm((f) => ({ ...f, reason: e.target.value }))} placeholder="Course reading, popular demand, reference value…" />
-                  </div>
-                </div>
-              </div>
-              <div className="modal-footer">
-                <button type="button" className="btn btn-secondary" onClick={() => setShowModal(false)}>Cancel</button>
-                <button type="submit" className="btn btn-primary" disabled={saving}>{saving ? 'Submitting…' : 'Submit Suggestion'}</button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-    </div>
+      <Dialog open={showModal} onClose={() => setShowModal(false)} maxWidth="sm" fullWidth>
+        <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontFamily: "'Fraunces', Georgia, serif" }}>
+          Suggest a Book
+          <IconButton onClick={() => setShowModal(false)} size="small"><CloseIcon /></IconButton>
+        </DialogTitle>
+        <form onSubmit={handleSubmit}>
+          <DialogContent dividers>
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
+              <TextField label="Book Title" required fullWidth size="small" sx={{ gridColumn: { sm: 'span 2' } }} value={form.title} onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))} slotProps={{ htmlInput: { maxLength: 200 } }} />
+              <TextField label="Author" required fullWidth size="small" value={form.author} onChange={(e) => setForm((f) => ({ ...f, author: e.target.value }))} slotProps={{ htmlInput: { maxLength: 150 } }} />
+              <TextField select label="Category" fullWidth size="small" value={form.category} onChange={(e) => setForm((f) => ({ ...f, category: e.target.value }))}>
+                {CATEGORIES.map((c) => <MenuItem key={c} value={c}>{c}</MenuItem>)}
+              </TextField>
+              <TextField label="ISBN (Optional)" fullWidth size="small" sx={{ gridColumn: { sm: 'span 2' } }} value={form.isbn} onChange={(e) => setForm((f) => ({ ...f, isbn: e.target.value }))} slotProps={{ htmlInput: { maxLength: 32, style: { fontFamily: 'monospace' } } }} />
+              <TextField label="Why should the library add this book?" multiline rows={3} fullWidth size="small" sx={{ gridColumn: { sm: 'span 2' } }} placeholder="Course reading, popular demand, reference value…" value={form.reason} onChange={(e) => setForm((f) => ({ ...f, reason: e.target.value }))} slotProps={{ htmlInput: { maxLength: 500 } }} />
+            </Box>
+          </DialogContent>
+          <DialogActions sx={{ px: 3, py: 2 }}>
+            <Button onClick={() => setShowModal(false)}>Cancel</Button>
+            <Button type="submit" variant="contained" disabled={saving}>{saving ? 'Submitting…' : 'Submit Suggestion'}</Button>
+          </DialogActions>
+        </form>
+      </Dialog>
+    </Stack>
   );
 }

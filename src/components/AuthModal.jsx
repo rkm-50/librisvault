@@ -1,5 +1,29 @@
 import React, { useState } from 'react';
-import { X, Mail, Lock, User, Eye, EyeOff, AlertCircle, ShieldCheck } from 'lucide-react';
+import {
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  Tabs,
+  Tab,
+  TextField,
+  Button,
+  IconButton,
+  Alert,
+  Stack,
+  Divider,
+  Typography,
+  InputAdornment,
+  Box,
+  Link,
+} from '@mui/material';
+import CloseIcon from '@mui/icons-material/Close';
+import MailOutlineIcon from '@mui/icons-material/MailOutlined';
+import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
+import PersonOutlineIcon from '@mui/icons-material/PersonOutlined';
+import Visibility from '@mui/icons-material/Visibility';
+import VisibilityOff from '@mui/icons-material/VisibilityOff';
+import VerifiedUserOutlinedIcon from '@mui/icons-material/VerifiedUserOutlined';
+import GoogleIcon from '@mui/icons-material/Google';
 
 export default function AuthModal({ initialMode = 'login', onClose, onEmailAuth, onGoogleAuth }) {
   const [mode, setMode] = useState(initialMode); // 'login' | 'register'
@@ -54,217 +78,213 @@ export default function AuthModal({ initialMode = 'login', onClose, onEmailAuth,
   }
 
   return (
-    <div className="overlay" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title" onClick={onClose}>
-      <div className="modal" style={{ maxWidth: 440 }} onClick={(e) => e.stopPropagation()}>
-        <div className="modal-header">
-          <div>
-            <h2 id="auth-modal-title" style={{ marginBottom: 2 }}>
-              {mode === 'login' ? 'Sign In to LibrisVault' : 'Create Member Account'}
-            </h2>
-            <p className="table-secondary" style={{ margin: 0 }}>
-              Direct sign-in — stay right here without leaving the page.
-            </p>
-          </div>
-          <button type="button" className="close-icon-btn" onClick={onClose} aria-label="Close sign-in dialog">
-            <X size={20} />
-          </button>
-        </div>
+    <Dialog open onClose={onClose} maxWidth="xs" fullWidth aria-labelledby="auth-modal-title">
+      <DialogTitle sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', pb: 1 }}>
+        <Box>
+          <Typography id="auth-modal-title" variant="h5" sx={{ fontFamily: "'Fraunces', Georgia, serif", fontWeight: 600 }}>
+            {mode === 'login' ? 'Sign In to LibrisVault' : 'Create Member Account'}
+          </Typography>
+          <Typography variant="caption" color="text.secondary">
+            Direct sign-in — stay right here without leaving the page.
+          </Typography>
+        </Box>
+        <IconButton onClick={onClose} aria-label="Close sign-in dialog" size="small">
+          <CloseIcon />
+        </IconButton>
+      </DialogTitle>
 
-        <div className="modal-body">
-          <div
-            role="tablist"
-            style={{
-              display: 'grid',
-              gridTemplateColumns: '1fr 1fr',
-              background: 'var(--bg-subtle)',
-              padding: 4,
-              borderRadius: 10,
-              marginBottom: 18,
-            }}
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === 'login'}
-              className={`btn btn-sm ${mode === 'login' ? 'btn-primary' : ''}`}
-              style={mode === 'login' ? { boxShadow: 'none' } : { background: 'transparent', border: 'none', color: 'var(--ink-secondary)' }}
-              onClick={() => {
-                setMode('login');
-                setError('');
-              }}
-            >
-              Sign In
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === 'register'}
-              className={`btn btn-sm ${mode === 'register' ? 'btn-primary' : ''}`}
-              style={mode === 'register' ? { boxShadow: 'none' } : { background: 'transparent', border: 'none', color: 'var(--ink-secondary)' }}
-              onClick={() => {
-                setMode('register');
-                setError('');
-              }}
-            >
-              Create Account
-            </button>
-          </div>
+      <DialogContent sx={{ pt: 1 }}>
+        <Tabs
+          value={mode}
+          onChange={(_e, val) => {
+            setMode(val);
+            setError('');
+          }}
+          variant="fullWidth"
+          sx={{
+            mb: 2.5,
+            bgcolor: 'action.hover',
+            borderRadius: 2.5,
+            p: 0.5,
+            minHeight: 40,
+            '& .MuiTabs-indicator': { display: 'none' },
+            '& .MuiTab-root': {
+              minHeight: 34,
+              borderRadius: 2,
+              textTransform: 'none',
+              fontWeight: 600,
+              fontSize: '0.86rem',
+            },
+            '& .Mui-selected': {
+              bgcolor: 'primary.main',
+              color: '#ffffff !important',
+            },
+          }}
+        >
+          <Tab value="login" label="Sign In" />
+          <Tab value="register" label="Create Account" />
+        </Tabs>
 
-          {error && (
-            <div
-              className="inline-banner"
-              role="alert"
-              style={{
-                background: '#fbeaea',
-                color: '#9b2c2c',
-                borderColor: 'rgba(155,44,44,0.25)',
-                marginBottom: 14,
+        {error && (
+          <Alert severity="error" sx={{ mb: 2, borderRadius: 2.5 }}>
+            {error}
+          </Alert>
+        )}
+
+        <Stack component="form" spacing={2} onSubmit={handleSubmit}>
+          {mode === 'register' && (
+            <TextField
+              id="auth-name"
+              label="Full Name"
+              autoComplete="name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="e.g., Aarav Sharma"
+              required
+              fullWidth
+              slotProps={{
+                htmlInput: { maxLength: 100 },
+                input: {
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <PersonOutlineIcon fontSize="small" color="action" />
+                    </InputAdornment>
+                  ),
+                },
               }}
-            >
-              <span style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                <AlertCircle size={15} /> {error}
-              </span>
-            </div>
+            />
           )}
 
-          <form onSubmit={handleSubmit} style={{ display: 'grid', gap: 13 }}>
-            {mode === 'register' && (
-              <div className="form-field">
-                <label htmlFor="auth-name">Full Name</label>
-                <div style={{ position: 'relative' }}>
-                  <User size={15} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--ink-muted)' }} />
-                  <input
-                    id="auth-name"
-                    type="text"
-                    autoComplete="name"
-                    maxLength={100}
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="e.g., Aarav Sharma"
-                    style={{ width: '100%', paddingLeft: 36 }}
-                    required
-                  />
-                </div>
-              </div>
-            )}
+          <TextField
+            id="auth-email"
+            label="Email Address"
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="you@example.com"
+            required
+            fullWidth
+            slotProps={{
+              htmlInput: { maxLength: 160 },
+              input: {
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <MailOutlineIcon fontSize="small" color="action" />
+                  </InputAdornment>
+                ),
+              },
+            }}
+          />
 
-            <div className="form-field">
-              <label htmlFor="auth-email">Email Address</label>
-              <div style={{ position: 'relative' }}>
-                <Mail size={15} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--ink-muted)' }} />
-                <input
-                  id="auth-email"
-                  type="email"
-                  autoComplete="email"
-                  maxLength={160}
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@example.com"
-                  style={{ width: '100%', paddingLeft: 36 }}
-                  required
-                />
-              </div>
-            </div>
+          <TextField
+            id="auth-password"
+            label="Password"
+            type={showPass ? 'text' : 'password'}
+            autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder={mode === 'register' ? 'Minimum 8 characters' : 'Enter your password'}
+            required
+            fullWidth
+            slotProps={{
+              htmlInput: { minLength: mode === 'register' ? 8 : 1, maxLength: 128 },
+              input: {
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <LockOutlinedIcon fontSize="small" color="action" />
+                  </InputAdornment>
+                ),
+                endAdornment: (
+                  <InputAdornment position="end">
+                    <IconButton
+                      onClick={() => setShowPass((v) => !v)}
+                      aria-label={showPass ? 'Hide password' : 'Show password'}
+                      edge="end"
+                      size="small"
+                    >
+                      {showPass ? <VisibilityOff fontSize="small" /> : <Visibility fontSize="small" />}
+                    </IconButton>
+                  </InputAdornment>
+                ),
+              },
+            }}
+          />
 
-            <div className="form-field">
-              <label htmlFor="auth-password">Password</label>
-              <div style={{ position: 'relative' }}>
-                <Lock size={15} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--ink-muted)' }} />
-                <input
-                  id="auth-password"
-                  type={showPass ? 'text' : 'password'}
-                  autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                  minLength={mode === 'register' ? 8 : 1}
-                  maxLength={128}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder={mode === 'register' ? 'Minimum 8 characters' : 'Enter your password'}
-                  style={{ width: '100%', paddingLeft: 36, paddingRight: 38 }}
-                  required
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPass((v) => !v)}
-                  aria-label={showPass ? 'Hide password' : 'Show password'}
-                  style={{
-                    position: 'absolute',
-                    right: 8,
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                    background: 'none',
-                    border: 'none',
-                    color: 'var(--ink-muted)',
-                    cursor: 'pointer',
-                    padding: 4,
-                  }}
-                >
-                  {showPass ? <EyeOff size={15} /> : <Eye size={15} />}
-                </button>
-              </div>
-            </div>
-
-            <button type="submit" className="btn btn-primary" style={{ width: '100%', height: 42, marginTop: 4 }} disabled={busy || googleBusy}>
-              <ShieldCheck size={16} />
-              {busy ? (mode === 'login' ? 'Signing in…' : 'Creating account…') : mode === 'login' ? 'Sign In' : 'Create Free Account'}
-            </button>
-          </form>
-
-          <p className="table-secondary" style={{ textAlign: 'center', marginTop: 12, marginBottom: 0, fontSize: '0.8rem' }}>
-            {mode === 'login' ? (
-              <>
-                New member?{' '}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMode('register');
-                    setError('');
-                  }}
-                  style={{ background: 'none', border: 'none', color: 'var(--forest)', fontWeight: 600, cursor: 'pointer', padding: 0 }}
-                >
-                  Create a free account
-                </button>{' '}
-                &amp; get ₹10 off (<span className="mono">WELCOME10</span>).
-              </>
-            ) : (
-              <>
-                Already have an account?{' '}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMode('login');
-                    setError('');
-                  }}
-                  style={{ background: 'none', border: 'none', color: 'var(--forest)', fontWeight: 600, cursor: 'pointer', padding: 0 }}
-                >
-                  Sign in here
-                </button>
-                .
-              </>
-            )}
-          </p>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '18px 0 14px' }}>
-            <div style={{ flex: 1, height: 1, background: 'var(--border-light)' }} />
-            <span style={{ fontSize: '0.74rem', color: 'var(--ink-muted)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-              or continue with Google
-            </span>
-            <div style={{ flex: 1, height: 1, background: 'var(--border-light)' }} />
-          </div>
-
-          <button
-            type="button"
-            className="btn btn-google"
-            style={{ width: '100%', height: 42, justifyContent: 'center' }}
-            onClick={handleGoogle}
+          <Button
+            type="submit"
+            variant="contained"
+            size="large"
+            fullWidth
             disabled={busy || googleBusy}
+            startIcon={<VerifiedUserOutlinedIcon />}
+            sx={{ py: 1.25 }}
           >
-            {googleBusy ? 'Opening Google…' : 'Continue with Google'}
-          </button>
-          <p className="table-secondary" style={{ textAlign: 'center', marginTop: 8, marginBottom: 0, fontSize: '0.76rem' }}>
-            Both Google Sign-In &amp; Email login verify directly via <strong>librisvault.cloud.run</strong>.
-          </p>
-        </div>
-      </div>
-    </div>
+            {busy ? (mode === 'login' ? 'Signing in…' : 'Creating account…') : mode === 'login' ? 'Sign In' : 'Create Free Account'}
+          </Button>
+        </Stack>
+
+        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', textAlign: 'center', mt: 1.5 }}>
+          {mode === 'login' ? (
+            <>
+              New member?{' '}
+              <Link
+                component="button"
+                type="button"
+                underline="hover"
+                sx={{ fontWeight: 700 }}
+                onClick={() => {
+                  setMode('register');
+                  setError('');
+                }}
+              >
+                Create a free account
+              </Link>{' '}
+              &amp; get ₹10 off (<strong>WELCOME10</strong>).
+            </>
+          ) : (
+            <>
+              Already have an account?{' '}
+              <Link
+                component="button"
+                type="button"
+                underline="hover"
+                sx={{ fontWeight: 700 }}
+                onClick={() => {
+                  setMode('login');
+                  setError('');
+                }}
+              >
+                Sign in here
+              </Link>
+              .
+            </>
+          )}
+        </Typography>
+
+        <Divider sx={{ my: 2.25 }}>
+          <Typography variant="caption" color="text.secondary" sx={{ textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+            or continue with Google
+          </Typography>
+        </Divider>
+
+        <Button
+          variant="outlined"
+          color="inherit"
+          fullWidth
+          size="large"
+          startIcon={<GoogleIcon />}
+          onClick={handleGoogle}
+          disabled={busy || googleBusy}
+          sx={{ borderColor: 'divider', py: 1.15 }}
+        >
+          {googleBusy ? 'Opening Google…' : 'Continue with Google'}
+        </Button>
+
+        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', textAlign: 'center', mt: 1.25 }}>
+          Both Google Sign-In &amp; Email login verify directly via <strong>librisvault.cloud.run</strong>.
+        </Typography>
+      </DialogContent>
+    </Dialog>
   );
 }

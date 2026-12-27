@@ -12,36 +12,71 @@ import {
   serverTimestamp,
 } from 'firebase/firestore';
 import {
-  BookOpen,
-  BookMarked,
-  Bookmark,
-  BookmarkCheck,
-  Clock,
-  LayoutDashboard,
-  ScanLine,
-  Search,
-  Plus,
-  LogOut,
-  Menu,
-  X,
-  Grid,
+  ThemeProvider,
+  CssBaseline,
+  Box,
+  Drawer,
+  AppBar,
+  Toolbar,
+  Typography,
+  Button,
+  IconButton,
   List,
-  Star,
-  User,
-  ExternalLink,
-  CheckCircle2,
-  AlertCircle,
-  Trash2,
-  DoorOpen,
-  Globe,
-  Lightbulb,
-  Moon,
-  Sun,
-  ShoppingBag,
-  Check,
-  ArrowUp,
-  Sparkles,
-} from 'lucide-react';
+  ListItemButton,
+  ListItemIcon,
+  ListItemText,
+  Badge,
+  Avatar,
+  Chip,
+  Paper,
+  Card,
+  CardContent,
+  Stack,
+  TextField,
+  MenuItem,
+  InputAdornment,
+  ToggleButtonGroup,
+  ToggleButton,
+  Table,
+  TableContainer,
+  TableHead,
+  TableRow,
+  TableCell,
+  TableBody,
+  Skeleton,
+  Divider,
+  Fab,
+  Alert,
+  Link,
+  useMediaQuery,
+} from '@mui/material';
+import MenuBookIcon from '@mui/icons-material/MenuBook';
+import BookmarksOutlinedIcon from '@mui/icons-material/BookmarksOutlined';
+import BookmarkBorderIcon from '@mui/icons-material/BookmarkBorder';
+import BookmarkIcon from '@mui/icons-material/Bookmark';
+import AccessTimeIcon from '@mui/icons-material/AccessTime';
+import DashboardOutlinedIcon from '@mui/icons-material/DashboardOutlined';
+import QrCodeScannerIcon from '@mui/icons-material/QrCodeScanner';
+import SearchIcon from '@mui/icons-material/Search';
+import AddIcon from '@mui/icons-material/Add';
+import LogoutIcon from '@mui/icons-material/Logout';
+import MenuIcon from '@mui/icons-material/Menu';
+import CloseIcon from '@mui/icons-material/Close';
+import GridViewIcon from '@mui/icons-material/GridView';
+import ViewListIcon from '@mui/icons-material/ViewList';
+import StarIcon from '@mui/icons-material/Star';
+import PersonOutlineIcon from '@mui/icons-material/PersonOutlined';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined';
+import MeetingRoomOutlinedIcon from '@mui/icons-material/MeetingRoomOutlined';
+import PublicIcon from '@mui/icons-material/Public';
+import LightbulbOutlinedIcon from '@mui/icons-material/LightbulbOutlined';
+import DarkModeOutlinedIcon from '@mui/icons-material/DarkModeOutlined';
+import LightModeOutlinedIcon from '@mui/icons-material/LightModeOutlined';
+import ShoppingBagOutlinedIcon from '@mui/icons-material/ShoppingBagOutlined';
+import CheckIcon from '@mui/icons-material/Check';
+import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
+import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
+import { createLibrisTheme } from './theme';
 import { auth, db, googleProvider, handleFirestoreError, OperationType } from './lib/firebase';
 import {
   api,
@@ -105,6 +140,8 @@ export default function App() {
     }
   });
   const isHi = lang === 'hi';
+  const muiTheme = useMemo(() => createLibrisTheme(theme), [theme]);
+  const isDesktop = useMediaQuery('(min-width:960px)');
 
   const [user, setUser] = useState(null);
   const [authReady, setAuthReady] = useState(false);
@@ -1031,912 +1068,987 @@ export default function App() {
   }
 
   const pendingPayCount = adminOverview?.metrics?.pendingPaymentsCount || 0;
+  const activeLib = libraries.find((l) => l.id === activeLibraryId);
 
   const libraryNav = [
-    { id: 'catalog', label: 'Catalog', icon: BookOpen },
-    { id: 'kiosk', label: 'Check-In / Out', icon: ScanLine },
+    { id: 'catalog', label: 'Catalog', icon: MenuBookIcon },
+    { id: 'kiosk', label: 'Check-In / Out', icon: QrCodeScannerIcon },
     {
       id: 'loans',
       label: isAdmin ? 'Loans & Fines' : 'My Loans',
-      icon: BookMarked,
+      icon: BookmarksOutlinedIcon,
       badge: stats.overdueCount > 0 ? stats.overdueCount : null,
-      badgeType: 'alert',
+      badgeColor: 'error',
     },
     {
       id: 'holds',
       label: 'Holds Queue',
-      icon: Clock,
+      icon: AccessTimeIcon,
       badge: stats.readyHolds > 0 ? `${stats.readyHolds} ready` : stats.activeHolds > 0 ? stats.activeHolds : null,
-      badgeType: stats.readyHolds > 0 ? 'ready' : '',
+      badgeColor: stats.readyHolds > 0 ? 'success' : 'default',
     },
-    { id: 'rooms', label: 'Study Rooms', icon: DoorOpen },
-    { id: 'digital', label: 'Digital Vault', icon: Globe },
-    { id: 'requests', label: 'Book Requests', icon: Lightbulb },
+    { id: 'rooms', label: 'Study Rooms', icon: MeetingRoomOutlinedIcon },
+    { id: 'digital', label: 'Digital Vault', icon: PublicIcon },
+    { id: 'requests', label: 'Book Requests', icon: LightbulbOutlinedIcon },
     {
       id: 'reading-list',
       label: 'Reading List',
-      icon: Bookmark,
+      icon: BookmarkBorderIcon,
       badge: readingList.length > 0 ? readingList.length : null,
+      badgeColor: 'default',
     },
     {
       id: 'pricing',
       label: isHi ? 'प्लान्स व डेमो' : 'Plans & Pricing',
-      icon: Sparkles,
+      icon: AutoAwesomeIcon,
     },
   ];
 
-  return (
-    <div className="app-shell">
-      {mobileMenuOpen && (
-        <div className="sidebar-backdrop" onClick={() => setMobileMenuOpen(false)} />
+  const DRAWER_WIDTH = 256;
+
+  const drawerContent = (
+    <Box
+      sx={{
+        height: '100%',
+        display: 'flex',
+        flexDirection: 'column',
+        bgcolor: theme === 'dark' ? '#0d1411' : '#163529',
+        color: '#f4f1ea',
+      }}
+    >
+      <Stack direction="row" spacing={1.5} alignItems="center" sx={{ px: 2.25, py: 2.25 }}>
+        <Box
+          sx={{
+            width: 38,
+            height: 38,
+            borderRadius: 2.25,
+            bgcolor: 'rgba(217, 167, 92, 0.2)',
+            border: '1px solid rgba(217, 167, 92, 0.4)',
+            color: '#f3d49c',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexShrink: 0,
+          }}
+        >
+          <MenuBookIcon fontSize="small" />
+        </Box>
+        <Box sx={{ minWidth: 0, flex: 1 }}>
+          <Typography variant="subtitle1" noWrap sx={{ fontFamily: "'Fraunces', Georgia, serif", fontWeight: 600, color: '#fff', lineHeight: 1.2 }}>
+            {activeLib?.name || 'LibrisVault'}
+          </Typography>
+          <Typography variant="caption" sx={{ color: 'rgba(244,241,234,0.68)' }}>
+            {activeLib?.institutionType || 'College'} Library
+          </Typography>
+        </Box>
+      </Stack>
+
+      {libraries.length > 1 && (
+        <Box sx={{ px: 2, pb: 1.25 }}>
+          <TextField
+            select
+            size="small"
+            fullWidth
+            value={activeLibraryId}
+            onChange={(e) => handleSwitchLibrary(e.target.value)}
+            aria-label="Switch active library"
+            sx={{
+              '& .MuiOutlinedInput-root': {
+                color: '#fff',
+                fontSize: '0.8rem',
+                bgcolor: 'rgba(255,255,255,0.08)',
+                '& fieldset': { borderColor: 'rgba(255,255,255,0.18)' },
+              },
+              '& .MuiSvgIcon-root': { color: '#fff' },
+            }}
+          >
+            {libraries.map((lib) => (
+              <MenuItem key={lib.id} value={lib.id}>
+                {lib.name} ({lib.code})
+              </MenuItem>
+            ))}
+          </TextField>
+        </Box>
       )}
 
-      <aside className={`sidebar ${mobileMenuOpen ? 'open' : ''}`}>
-        <div className="sidebar-brand">
-          <div className="brand-mark">
-            <BookOpen size={20} />
-          </div>
-          <div style={{ minWidth: 0, flex: 1 }}>
-            <div className="brand-name" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-              {libraries.find((l) => l.id === activeLibraryId)?.name || 'LibrisVault'}
-            </div>
-            <div className="brand-sub">
-              {libraries.find((l) => l.id === activeLibraryId)?.institutionType || 'College'} Library
-            </div>
-          </div>
-        </div>
+      <Divider sx={{ borderColor: 'rgba(255,255,255,0.1)' }} />
 
-        {libraries.length > 1 && (
-          <div style={{ padding: '8px 12px 0' }}>
-            <select
-              aria-label="Switch active library"
-              className="select-input"
-              style={{
-                width: '100%',
-                background: 'rgba(255,255,255,0.08)',
-                color: '#fff',
-                borderColor: 'rgba(255,255,255,0.16)',
-                fontSize: '0.78rem',
-              }}
-              value={activeLibraryId}
-              onChange={(e) => handleSwitchLibrary(e.target.value)}
-            >
-              {libraries.map((lib) => (
-                <option key={lib.id} value={lib.id} style={{ color: '#1a2420' }}>
-                  {lib.name} ({lib.code})
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-
-        <nav className="sidebar-nav" aria-label="Primary navigation">
-          <div className="nav-section-label">Library</div>
+      <Box sx={{ flex: 1, overflowY: 'auto', px: 1.25, py: 1.5 }}>
+        <Typography variant="overline" sx={{ px: 1.5, color: 'rgba(244,241,234,0.52)', fontWeight: 700, fontSize: '0.68rem', letterSpacing: '0.08em' }}>
+          Library
+        </Typography>
+        <List dense disablePadding sx={{ mt: 0.5, mb: 2 }}>
           {libraryNav.map((item) => {
             const Icon = item.icon;
+            const active = activeTab === item.id;
             return (
-              <button
+              <ListItemButton
                 key={item.id}
-                type="button"
-                className={`nav-item ${activeTab === item.id ? 'active' : ''}`}
+                selected={active}
                 onClick={() => navigateTo(item.id)}
+                sx={{
+                  borderRadius: 2.25,
+                  mb: 0.35,
+                  color: active ? '#ffffff' : 'rgba(244,241,234,0.78)',
+                  bgcolor: active ? 'rgba(217, 167, 92, 0.22) !important' : 'transparent',
+                  '&:hover': { bgcolor: 'rgba(255,255,255,0.08)' },
+                }}
               >
-                <Icon size={18} />
-                <span>{item.label}</span>
+                <ListItemIcon sx={{ minWidth: 34, color: active ? '#f3d49c' : 'rgba(244,241,234,0.68)' }}>
+                  <Icon fontSize="small" />
+                </ListItemIcon>
+                <ListItemText primary={item.label} primaryTypographyProps={{ fontSize: '0.86rem', fontWeight: active ? 600 : 500 }} />
                 {item.badge && (
-                  <span className={`nav-badge ${item.badgeType || ''}`}>{item.badge}</span>
+                  <Chip
+                    label={item.badge}
+                    size="small"
+                    color={item.badgeColor === 'default' ? undefined : item.badgeColor}
+                    sx={{
+                      height: 20,
+                      fontSize: '0.68rem',
+                      bgcolor: item.badgeColor === 'default' ? 'rgba(255,255,255,0.14)' : undefined,
+                      color: item.badgeColor === 'default' ? '#fff' : undefined,
+                    }}
+                  />
                 )}
-              </button>
+              </ListItemButton>
             );
           })}
+        </List>
 
-          {isStaff && (
-            <>
-              <div className="nav-section-label">Administration</div>
-              <button
-                type="button"
-                className={`nav-item ${activeTab === 'admin' ? 'active' : ''}`}
-                onClick={() => {
-                  navigateTo('admin');
-                  refreshAdminOverview();
+        {isStaff && (
+          <>
+            <Typography variant="overline" sx={{ px: 1.5, color: 'rgba(244,241,234,0.52)', fontWeight: 700, fontSize: '0.68rem', letterSpacing: '0.08em' }}>
+              Administration
+            </Typography>
+            <List dense disablePadding sx={{ mt: 0.5, mb: 2 }}>
+              <ListItemButton
+                selected={activeTab === 'admin'}
+                onClick={() => { navigateTo('admin'); refreshAdminOverview(); }}
+                sx={{
+                  borderRadius: 2.25,
+                  color: activeTab === 'admin' ? '#ffffff' : 'rgba(244,241,234,0.78)',
+                  bgcolor: activeTab === 'admin' ? 'rgba(217, 167, 92, 0.22) !important' : 'transparent',
+                  '&:hover': { bgcolor: 'rgba(255,255,255,0.08)' },
                 }}
               >
-                <LayoutDashboard size={18} />
-                <span>Overview &amp; UPI</span>
-                {pendingPayCount > 0 && (
-                  <span className="nav-badge ready">{pendingPayCount}</span>
-                )}
-              </button>
-            </>
-          )}
+                <ListItemIcon sx={{ minWidth: 34, color: activeTab === 'admin' ? '#f3d49c' : 'rgba(244,241,234,0.68)' }}>
+                  <DashboardOutlinedIcon fontSize="small" />
+                </ListItemIcon>
+                <ListItemText primary="Overview & UPI" primaryTypographyProps={{ fontSize: '0.86rem', fontWeight: activeTab === 'admin' ? 600 : 500 }} />
+                {pendingPayCount > 0 && <Chip label={pendingPayCount} size="small" color="secondary" sx={{ height: 20, fontSize: '0.68rem' }} />}
+              </ListItemButton>
+            </List>
+          </>
+        )}
 
-          <div className="nav-section-label">Account</div>
-          <button
-            type="button"
-            className={`nav-item ${activeTab === 'profile' ? 'active' : ''}`}
+        <Typography variant="overline" sx={{ px: 1.5, color: 'rgba(244,241,234,0.52)', fontWeight: 700, fontSize: '0.68rem', letterSpacing: '0.08em' }}>
+          Account
+        </Typography>
+        <List dense disablePadding sx={{ mt: 0.5 }}>
+          <ListItemButton
+            selected={activeTab === 'profile'}
             onClick={() => navigateTo('profile')}
+            sx={{
+              borderRadius: 2.25,
+              color: activeTab === 'profile' ? '#ffffff' : 'rgba(244,241,234,0.78)',
+              bgcolor: activeTab === 'profile' ? 'rgba(217, 167, 92, 0.22) !important' : 'transparent',
+              '&:hover': { bgcolor: 'rgba(255,255,255,0.08)' },
+            }}
           >
-            <User size={18} />
-            <span>QR Library Card</span>
-          </button>
-        </nav>
+            <ListItemIcon sx={{ minWidth: 34, color: activeTab === 'profile' ? '#f3d49c' : 'rgba(244,241,234,0.68)' }}>
+              <PersonOutlineIcon fontSize="small" />
+            </ListItemIcon>
+            <ListItemText primary="QR Library Card" primaryTypographyProps={{ fontSize: '0.86rem', fontWeight: activeTab === 'profile' ? 600 : 500 }} />
+          </ListItemButton>
+        </List>
+      </Box>
 
-        <div className="sidebar-footer">
-          {user ? (
-            <div className="sidebar-user">
-              {user.photoURL ? (
-                <img className="user-avatar" src={user.photoURL} alt={profile?.displayName || user.displayName} />
-              ) : (
-                <div className="user-avatar">
-                  {(profile?.displayName || user.displayName || 'R')[0].toUpperCase()}
-                </div>
+      <Divider sx={{ borderColor: 'rgba(255,255,255,0.1)' }} />
+      <Box sx={{ p: 1.75 }}>
+        {user ? (
+          <Stack direction="row" spacing={1.25} alignItems="center">
+            <Avatar src={user.photoURL || undefined} sx={{ width: 34, height: 34, bgcolor: '#b47b2b', fontSize: '0.85rem' }}>
+              {(profile?.displayName || user.displayName || 'R')[0].toUpperCase()}
+            </Avatar>
+            <Box sx={{ flex: 1, minWidth: 0 }}>
+              <Typography variant="body2" noWrap sx={{ fontWeight: 600, color: '#fff', fontSize: '0.82rem' }}>
+                {profile?.displayName || user.displayName}
+              </Typography>
+              <Typography variant="caption" sx={{ color: 'rgba(244,241,234,0.65)', fontSize: '0.7rem' }}>
+                {isAdmin ? 'Admin' : userRole === 'librarian' ? 'Librarian' : 'Student'}
+              </Typography>
+            </Box>
+            <IconButton onClick={handleSignOut} aria-label="Sign out" size="small" sx={{ color: 'rgba(244,241,234,0.75)', '&:hover': { color: '#fff' } }}>
+              <LogoutIcon fontSize="small" />
+            </IconButton>
+          </Stack>
+        ) : (
+          <Button fullWidth variant="contained" color="secondary" onClick={ensureSignedIn}>
+            Sign In
+          </Button>
+        )}
+      </Box>
+    </Box>
+  );
+
+  return (
+    <ThemeProvider theme={muiTheme}>
+      <CssBaseline />
+      <Box sx={{ display: 'flex', minHeight: '100vh', bgcolor: 'background.default' }}>
+        <Drawer
+          className="no-print"
+          variant={isDesktop ? 'permanent' : 'temporary'}
+          open={isDesktop ? true : mobileMenuOpen}
+          onClose={() => setMobileMenuOpen(false)}
+          sx={{
+            width: isDesktop ? DRAWER_WIDTH : 0,
+            flexShrink: 0,
+            '& .MuiDrawer-paper': {
+              width: DRAWER_WIDTH,
+              boxSizing: 'border-box',
+              borderRight: 'none',
+            },
+          }}
+        >
+          {drawerContent}
+        </Drawer>
+
+        <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+          <AppBar position="sticky" elevation={0} className="no-print">
+            <Toolbar sx={{ gap: 1.5, minHeight: { xs: 60, sm: 64 } }}>
+              {!isDesktop && (
+                <IconButton edge="start" onClick={() => setMobileMenuOpen((o) => !o)} aria-label="Toggle menu">
+                  {mobileMenuOpen ? <CloseIcon /> : <MenuIcon />}
+                </IconButton>
               )}
-              <div className="sidebar-user-meta">
-                <div className="sidebar-user-name">{profile?.displayName || user.displayName}</div>
-                <div className="sidebar-user-role">
-                  {isAdmin ? 'Admin' : userRole === 'librarian' ? 'Librarian' : 'Student'}
-                </div>
-              </div>
-              <button
-                type="button"
-                className="icon-btn-dark"
-                onClick={handleSignOut}
-                title="Sign out"
-                aria-label="Sign out"
-              >
-                <LogOut size={16} />
-              </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              className="btn btn-brass"
-              style={{ width: '100%' }}
-              onClick={ensureSignedIn}
-            >
-              Sign In
-            </button>
-          )}
-        </div>
-      </aside>
 
-      <div className="main-area">
-        <header className="topbar">
-          <button
-            type="button"
-            className="mobile-menu-btn"
-            onClick={() => setMobileMenuOpen((o) => !o)}
-            aria-label="Toggle menu"
-          >
-            {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
-          </button>
-
-          <div className="topbar-search">
-            <Search size={16} />
-            <input
-              id="global-search"
-              type="search"
-              placeholder={isHi ? 'किताब, लेखक या ISBN खोजें…' : 'Search books, author, ISBN…'}
-              value={searchQuery}
-              onChange={(e) => {
-                setSearchQuery(e.target.value);
-                if (activeTab !== 'catalog') setActiveTab('catalog');
-              }}
-            />
-            {!searchQuery && <kbd className="search-kbd" aria-hidden="true">/</kbd>}
-          </div>
-
-          <div className="topbar-actions">
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              style={{ height: 34, padding: '0 10px', fontSize: '0.76rem' }}
-              onClick={() => {
-                const next = lang === 'hi' ? 'en' : 'hi';
-                setLang(next);
-                try { localStorage.setItem('lv_lang', next); } catch {}
-              }}
-              aria-label="Switch language between English and Hindi"
-              title={isHi ? 'Switch to English' : 'हिंदी में देखें'}
-            >
-              {isHi ? 'EN' : 'हिं'}
-            </button>
-            <button
-              type="button"
-              className="icon-btn-light"
-              onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
-              aria-label="Toggle reading theme"
-              title={theme === 'dark' ? 'Switch to light paper theme' : 'Switch to night reading mode'}
-            >
-              {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
-            </button>
-            {user && (
-              <NotificationsBell
-                notifications={notifications}
-                onSelect={(tab) => navigateTo(tab)}
-              />
-            )}
-            <button
-              type="button"
-              className="icon-btn-light cart-topbar-btn"
-              onClick={() => setShowCart(true)}
-              aria-label="Open library cart"
-              title="Open Library Cart"
-            >
-              <ShoppingBag size={18} />
-              {cartItems.length > 0 && (
-                <span className="cart-badge-count">{cartItems.length}</span>
-              )}
-            </button>
-            {isStaff && (
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={() => {
-                  setEditingBook(null);
-                  setShowBookModal(true);
+              <TextField
+                id="global-search"
+                size="small"
+                placeholder={isHi ? 'किताब, लेखक या ISBN खोजें…' : 'Search books, author, ISBN…'}
+                value={searchQuery}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  if (activeTab !== 'catalog') setActiveTab('catalog');
                 }}
-              >
-                <Plus size={16} /> {isHi ? 'किताब जोड़ें' : 'Add Book'}
-              </button>
-            )}
-            {!user && authReady && (
-              <button type="button" className="btn btn-primary" onClick={ensureSignedIn}>
-                {isHi ? 'साइन इन' : 'Sign In'}
-              </button>
-            )}
-          </div>
-        </header>
+                sx={{ flex: 1, maxWidth: 460 }}
+                slotProps={{
+                  input: {
+                    startAdornment: (
+                      <InputAdornment position="start">
+                        <SearchIcon fontSize="small" color="action" />
+                      </InputAdornment>
+                    ),
+                    endAdornment: !searchQuery ? (
+                      <InputAdornment position="end">
+                        <Chip label="/" size="small" variant="outlined" sx={{ height: 20, fontSize: '0.68rem', display: { xs: 'none', sm: 'inline-flex' } }} />
+                      </InputAdornment>
+                    ) : null,
+                  },
+                }}
+              />
 
-        <main className="content-container">
-          {activeTab === 'catalog' && (
-            <>
-              <section className="hero-banner">
-                <img src="/images/hero-library.jpg" alt="Sunlit modern reading room" />
-                <div className="hero-overlay" />
-                <div className="hero-content">
-                  <div className="hero-kicker">
-                    {isHi ? (
-                      <>नए सदस्यों को ₹10 फ्री · कोड <span className="mono">WELCOME10</span></>
-                    ) : (
-                      <>New Members Get ₹10 Free · Code <span className="mono">WELCOME10</span></>
-                    )}
-                  </div>
-                  <h1>
-                    {isHi
-                      ? 'स्कूल और कॉलेज लाइब्रेरी के लिए आधुनिक डिजिटल व्यवस्था।'
-                      : 'Quiet order for every shelf, loan, and reader.'}
-                  </h1>
-                  <p>
-                    {isHi
-                      ? 'ऑनलाइन बुकस्टोर की तरह कार्ट में किताबें जोड़ें, ₹10 कूपन लगाएं, स्टडी रूम बुक करें और UPI से पेमेंट करें।'
-                      : 'Add books to your cart like an online bookstore, apply your ₹10 welcome discount coupon, or reserve study pods & pay dues via UPI.'}
-                  </p>
-                  <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-                    <button type="button" className="btn btn-brass" onClick={() => setShowCart(true)}>
-                      <ShoppingBag size={16} /> {isHi ? 'कार्ट खोलें' : 'Open Cart'}{cartItems.length > 0 ? ` (${cartItems.length})` : ''}
-                    </button>
-                    <button
-                      type="button"
-                      className="btn"
-                      style={{ background: 'rgba(255,255,255,0.14)', color: '#fff', borderColor: 'rgba(255,255,255,0.28)' }}
-                      onClick={() => navigateTo('rooms')}
-                    >
-                      <DoorOpen size={16} /> {isHi ? 'स्टडी रूम' : 'Study Rooms'}
-                    </button>
-                    <button
-                      type="button"
-                      className="btn"
-                      style={{ background: 'rgba(255,255,255,0.14)', color: '#fff', borderColor: 'rgba(255,255,255,0.28)' }}
-                      onClick={() => navigateTo('pricing')}
-                    >
-                      <Sparkles size={16} /> {isHi ? 'संस्थान प्लान्स व डेमो' : 'Plans & Pilot'}
-                    </button>
-                  </div>
-                  <div className="hero-stats">
-                    <div>
-                      <div className="hero-stat-value">{Number(stats.totalTitles || 0).toLocaleString('en-IN')}</div>
-                      <div className="hero-stat-label">Titles</div>
-                    </div>
-                    <div>
-                      <div className="hero-stat-value">{Number(stats.availableCopies || 0).toLocaleString('en-IN')}</div>
-                      <div className="hero-stat-label">Available</div>
-                    </div>
-                    <div>
-                      <div className="hero-stat-value">5</div>
-                      <div className="hero-stat-label">Study Pods</div>
-                    </div>
-                    <div>
-                      <div className="hero-stat-value">8+</div>
-                      <div className="hero-stat-label">E-Archives</div>
-                    </div>
-                  </div>
-                </div>
-              </section>
+              <Box sx={{ flex: 1, display: { xs: 'none', md: 'block' } }} />
 
-              <div className="filter-bar">
-                <div className="category-chips" role="tablist" aria-label="Filter by category">
-                  {CATEGORIES.map((cat) => (
-                    <button
-                      key={cat}
-                      type="button"
-                      role="tab"
-                      aria-selected={categoryFilter === cat}
-                      className={`chip ${categoryFilter === cat ? 'active' : ''}`}
-                      onClick={() => setCategoryFilter(cat)}
-                    >
-                      {cat}
-                    </button>
-                  ))}
-                </div>
+              <Stack direction="row" spacing={1} alignItems="center">
+                <Button
+                  size="small"
+                  variant="outlined"
+                  onClick={() => {
+                    const next = lang === 'hi' ? 'en' : 'hi';
+                    setLang(next);
+                    try { localStorage.setItem('lv_lang', next); } catch {}
+                  }}
+                  aria-label="Switch language between English and Hindi"
+                  sx={{ minWidth: 42, px: 1, py: 0.6, fontSize: '0.76rem' }}
+                >
+                  {isHi ? 'EN' : 'हिं'}
+                </Button>
 
-                <div className="filter-controls">
-                  <select
-                    aria-label="Availability filter"
-                    className="select-input"
-                    value={availabilityFilter}
-                    onChange={(e) => setAvailabilityFilter(e.target.value)}
+                <IconButton
+                  onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+                  aria-label="Toggle reading theme"
+                  size="small"
+                  sx={{ border: 1, borderColor: 'divider', borderRadius: 2.5, p: 0.85 }}
+                >
+                  {theme === 'dark' ? <LightModeOutlinedIcon fontSize="small" /> : <DarkModeOutlinedIcon fontSize="small" />}
+                </IconButton>
+
+                {user && <NotificationsBell notifications={notifications} onSelect={(tab) => navigateTo(tab)} />}
+
+                <IconButton
+                  onClick={() => setShowCart(true)}
+                  aria-label="Open library cart"
+                  size="small"
+                  sx={{ border: 1, borderColor: 'divider', borderRadius: 2.5, p: 0.85 }}
+                >
+                  <Badge badgeContent={cartItems.length} color="secondary">
+                    <ShoppingBagOutlinedIcon fontSize="small" />
+                  </Badge>
+                </IconButton>
+
+                {isStaff && (
+                  <Button
+                    variant="contained"
+                    size="small"
+                    startIcon={<AddIcon />}
+                    onClick={() => { setEditingBook(null); setShowBookModal(true); }}
+                    sx={{ display: { xs: 'none', sm: 'inline-flex' } }}
                   >
-                    <option value="all">All Status</option>
-                    <option value="available">Available Now</option>
-                    <option value="out">Checked Out</option>
-                  </select>
+                    {isHi ? 'किताब जोड़ें' : 'Add Book'}
+                  </Button>
+                )}
 
-                  <select
-                    aria-label="Sort books"
-                    className="select-input"
-                    value={sortBy}
-                    onChange={(e) => setSortBy(e.target.value)}
-                  >
-                    <option value="title">Title (A–Z)</option>
-                    <option value="popular">Most Borrowed</option>
-                    <option value="rating">Highest Rated</option>
-                    <option value="available">Most Available</option>
-                  </select>
+                {!user && authReady && (
+                  <Button variant="contained" size="small" onClick={ensureSignedIn}>
+                    {isHi ? 'साइन इन' : 'Sign In'}
+                  </Button>
+                )}
+              </Stack>
+            </Toolbar>
+          </AppBar>
 
-                  <div className="view-toggle" role="group" aria-label="Catalog layout">
-                    <button
-                      type="button"
-                      className={viewMode === 'grid' ? 'active' : ''}
-                      onClick={() => setViewMode('grid')}
-                      aria-label="Grid view"
-                    >
-                      <Grid size={15} />
-                    </button>
-                    <button
-                      type="button"
-                      className={viewMode === 'table' ? 'active' : ''}
-                      onClick={() => setViewMode('table')}
-                      aria-label="Table view"
-                    >
-                      <List size={15} />
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {catalogLoading ? (
-                <div className="skeleton-grid">
-                  {Array.from({ length: 8 }).map((_, i) => (
-                    <div key={i} className="skeleton-card" />
-                  ))}
-                </div>
-              ) : filteredBooks.length === 0 ? (
-                <div className="empty-state">
-                  <div className="empty-icon"><Search size={22} /></div>
-                  <h3>No matching books found</h3>
-                  <p>Try clearing your search or suggest this book for acquisition.</p>
-                  <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
-                    <button
-                      type="button"
-                      className="btn btn-secondary"
-                      onClick={() => {
-                        setSearchQuery('');
-                        setCategoryFilter('All');
-                        setAvailabilityFilter('all');
+          <Box component="main" sx={{ flex: 1, p: { xs: 2, sm: 3, lg: 3.5 }, maxWidth: 1400, width: '100%', mx: 'auto' }}>
+            {activeTab === 'catalog' && (
+              <Stack spacing={3}>
+                <Paper
+                  elevation={0}
+                  sx={{
+                    position: 'relative',
+                    overflow: 'hidden',
+                    borderRadius: 4,
+                    minHeight: { xs: 290, md: 320 },
+                    display: 'flex',
+                    alignItems: 'center',
+                    color: '#fff',
+                  }}
+                >
+                  <Box
+                    component="img"
+                    src="/images/hero-library.jpg"
+                    alt="Sunlit modern reading room"
+                    sx={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }}
+                  />
+                  <Box
+                    sx={{
+                      position: 'absolute',
+                      inset: 0,
+                      background: 'linear-gradient(105deg, rgba(16,42,32,0.94) 0%, rgba(22,53,41,0.84) 55%, rgba(22,53,41,0.48) 100%)',
+                    }}
+                  />
+                  <Box sx={{ position: 'relative', p: { xs: 3, md: 4.5 }, maxWidth: 680 }}>
+                    <Chip
+                      label={
+                        isHi
+                          ? 'नए सदस्यों को ₹10 फ्री · कोड WELCOME10'
+                          : 'New Members Get ₹10 Free · Code WELCOME10'
+                      }
+                      size="small"
+                      sx={{
+                        mb: 1.75,
+                        bgcolor: 'rgba(217,167,92,0.2)',
+                        color: '#f3d49c',
+                        border: '1px solid rgba(217,167,92,0.4)',
                       }}
-                    >
-                      Reset Filters
-                    </button>
-                    <button type="button" className="btn btn-primary" onClick={() => navigateTo('requests')}>
-                      Request This Book
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <>
-                  <div className="catalog-results-meta">
-                    <span>
-                      <strong>{filteredBooks.length.toLocaleString('en-IN')}</strong>{' '}
-                      {filteredBooks.length === 1 ? 'title' : 'titles'}
-                      {categoryFilter !== 'All' ? ` in ${categoryFilter}` : ''}
-                      {searchQuery.trim() ? ` matching “${searchQuery.trim()}”` : ''}
-                    </span>
-                    {(searchQuery.trim() || categoryFilter !== 'All' || availabilityFilter !== 'all') && (
-                      <button
-                        type="button"
-                        className="filter-reset-pill"
-                        onClick={() => {
-                          setSearchQuery('');
-                          setCategoryFilter('All');
-                          setAvailabilityFilter('all');
-                        }}
-                      >
-                        <X size={12} /> Clear filters
-                      </button>
-                    )}
-                  </div>
-                  {viewMode === 'grid' ? (
-                <>
-                <div className="book-grid">
-                  {visibleBooks.map((book) => {
-                    const saved = bookmarkMap.has(book.id);
-                    const inCart = cartIdSet.has(book.id);
-                    const available = Number(book.availableCopies || 0) > 0;
-                    return (
-                      <article
-                        key={book.id}
-                        className="book-card"
-                        onClick={() => setSelectedBook(book)}
-                      >
-                        <div className="book-cover-frame">
-                          <BookCover
-                            src={book.coverUrl}
-                            alt={book.title}
-                            category={book.category}
-                            size="sm"
-                          />
-                          <div className="book-cover-scrim" />
-                          <div className="book-cover-top">
-                            <span className="cover-shelf">{book.shelfLocation}</span>
-                            <button
-                              type="button"
-                              className={`bookmark-fab ${saved ? 'saved' : ''}`}
-                              onClick={(e) => handleToggleBookmark(book, e)}
-                              aria-label={saved ? 'Remove bookmark' : 'Save bookmark'}
-                            >
-                              {saved ? <BookmarkCheck size={14} /> : <Bookmark size={14} />}
-                            </button>
-                          </div>
-                        </div>
+                    />
+                    <Typography variant="h1" sx={{ fontSize: { xs: '1.75rem', md: '2.55rem' }, lineHeight: 1.15, color: '#fff', mb: 1.5 }}>
+                      {isHi
+                        ? 'स्कूल और कॉलेज लाइब्रेरी के लिए आधुनिक डिजिटल व्यवस्था।'
+                        : 'Quiet order for every shelf, loan, and reader.'}
+                    </Typography>
+                    <Typography variant="body1" sx={{ color: 'rgba(255,255,255,0.86)', mb: 2.5, maxWidth: 560, lineHeight: 1.55 }}>
+                      {isHi
+                        ? 'ऑनलाइन बुकस्टोर की तरह कार्ट में किताबें जोड़ें, ₹10 कूपन लगाएं, स्टडी रूम बुक करें और UPI / Razorpay से पेमेंट करें।'
+                        : 'Add books to your cart like an online bookstore, apply your ₹10 welcome coupon, reserve study pods & pay dues via Razorpay or UPI.'}
+                    </Typography>
 
-                        <div className="book-card-body">
-                          <div className="book-category-label">{book.category}</div>
-                          <h3 className="book-title">{book.title}</h3>
-                          <p className="book-author">{book.author}</p>
-                          <div className="book-card-footer">
-                            <span className={`avail-dot ${available ? '' : 'out'}`}>
-                              {available ? `${book.availableCopies} left` : 'Out of stock'}
-                            </span>
-                            <span className="rating-inline">
-                              <Star size={12} fill="#d9a75c" color="#d9a75c" />
-                              {Number(book.rating || 4.5).toFixed(1)}
-                            </span>
-                          </div>
-                          <div className="book-cart-row">
-                            <span className="book-fee-tag">₹20<small>/14d</small></span>
-                            {available ? (
-                              <button
-                                type="button"
-                                className={`btn-card-cart ${inCart ? 'in-cart' : ''}`}
-                                onClick={(e) => handleAddToCart(book, e)}
-                              >
-                                {inCart ? <Check size={13} /> : <ShoppingBag size={13} />}
-                                {inCart ? 'In Cart' : 'Add to Cart'}
-                              </button>
-                            ) : (
-                              <button
-                                type="button"
-                                className="btn-card-cart hold"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleHold(book);
+                    <Stack direction="row" spacing={1.25} flexWrap="wrap" useFlexGap sx={{ mb: 3 }}>
+                      <Button variant="contained" color="secondary" startIcon={<ShoppingBagOutlinedIcon />} onClick={() => setShowCart(true)}>
+                        {isHi ? 'कार्ट खोलें' : 'Open Cart'}{cartItems.length > 0 ? ` (${cartItems.length})` : ''}
+                      </Button>
+                      <Button
+                        variant="outlined"
+                        startIcon={<MeetingRoomOutlinedIcon />}
+                        onClick={() => navigateTo('rooms')}
+                        sx={{ color: '#fff', borderColor: 'rgba(255,255,255,0.35)', '&:hover': { borderColor: '#fff', bgcolor: 'rgba(255,255,255,0.1)' } }}
+                      >
+                        {isHi ? 'स्टडी रूम' : 'Study Rooms'}
+                      </Button>
+                      <Button
+                        variant="outlined"
+                        startIcon={<AutoAwesomeIcon />}
+                        onClick={() => navigateTo('pricing')}
+                        sx={{ color: '#fff', borderColor: 'rgba(255,255,255,0.35)', '&:hover': { borderColor: '#fff', bgcolor: 'rgba(255,255,255,0.1)' } }}
+                      >
+                        {isHi ? 'संस्थान प्लान्स व डेमो' : 'Plans & Pilot'}
+                      </Button>
+                    </Stack>
+
+                    <Stack direction="row" spacing={{ xs: 2.5, sm: 4 }} flexWrap="wrap">
+                      {[
+                        { val: Number(stats.totalTitles || 0).toLocaleString('en-IN'), lbl: 'Titles' },
+                        { val: Number(stats.availableCopies || 0).toLocaleString('en-IN'), lbl: 'Available' },
+                        { val: '5', lbl: 'Study Pods' },
+                        { val: '8+', lbl: 'E-Archives' },
+                      ].map((s) => (
+                        <Box key={s.lbl}>
+                          <Typography variant="h5" sx={{ color: '#f3d49c', fontWeight: 700, fontFamily: "'Fraunces', Georgia, serif" }}>
+                            {s.val}
+                          </Typography>
+                          <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.72)' }}>
+                            {s.lbl}
+                          </Typography>
+                        </Box>
+                      ))}
+                    </Stack>
+                  </Box>
+                </Paper>
+
+                <Stack direction={{ xs: 'column', md: 'row' }} justifyContent="space-between" alignItems={{ md: 'center' }} spacing={1.5}>
+                  <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap role="tablist" aria-label="Filter by category">
+                    {CATEGORIES.map((cat) => (
+                      <Chip
+                        key={cat}
+                        label={cat}
+                        color={categoryFilter === cat ? 'primary' : 'default'}
+                        variant={categoryFilter === cat ? 'filled' : 'outlined'}
+                        onClick={() => setCategoryFilter(cat)}
+                      />
+                    ))}
+                  </Stack>
+
+                  <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
+                    <TextField
+                      select
+                      size="small"
+                      value={availabilityFilter}
+                      onChange={(e) => setAvailabilityFilter(e.target.value)}
+                      sx={{ minWidth: 135 }}
+                      slotProps={{ htmlInput: { 'aria-label': 'Availability filter' } }}
+                    >
+                      <MenuItem value="all">All Status</MenuItem>
+                      <MenuItem value="available">Available Now</MenuItem>
+                      <MenuItem value="out">Checked Out</MenuItem>
+                    </TextField>
+
+                    <TextField
+                      select
+                      size="small"
+                      value={sortBy}
+                      onChange={(e) => setSortBy(e.target.value)}
+                      sx={{ minWidth: 145 }}
+                      slotProps={{ htmlInput: { 'aria-label': 'Sort books' } }}
+                    >
+                      <MenuItem value="title">Title (A–Z)</MenuItem>
+                      <MenuItem value="popular">Most Borrowed</MenuItem>
+                      <MenuItem value="rating">Highest Rated</MenuItem>
+                      <MenuItem value="available">Most Available</MenuItem>
+                    </TextField>
+
+                    <ToggleButtonGroup
+                      size="small"
+                      exclusive
+                      value={viewMode}
+                      onChange={(_e, next) => { if (next) setViewMode(next); }}
+                      aria-label="Catalog layout"
+                    >
+                      <ToggleButton value="grid" aria-label="Grid view"><GridViewIcon fontSize="small" /></ToggleButton>
+                      <ToggleButton value="table" aria-label="Table view"><ViewListIcon fontSize="small" /></ToggleButton>
+                    </ToggleButtonGroup>
+                  </Stack>
+                </Stack>
+
+                {catalogLoading ? (
+                  <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(225px, 1fr))', gap: 2.5 }}>
+                    {Array.from({ length: 8 }).map((_, i) => (
+                      <Skeleton key={i} variant="rounded" height={320} />
+                    ))}
+                  </Box>
+                ) : filteredBooks.length === 0 ? (
+                  <Paper variant="outlined" sx={{ p: 6, textAlign: 'center', borderRadius: 4 }}>
+                    <SearchIcon color="primary" sx={{ fontSize: 40, mb: 1 }} />
+                    <Typography variant="h5" sx={{ mb: 0.75 }}>No matching books found</Typography>
+                    <Typography variant="body2" color="text.secondary" sx={{ mb: 2.5 }}>
+                      Try clearing your search or suggest this book for acquisition.
+                    </Typography>
+                    <Stack direction="row" spacing={1.25} justifyContent="center" flexWrap="wrap">
+                      <Button variant="outlined" onClick={() => { setSearchQuery(''); setCategoryFilter('All'); setAvailabilityFilter('all'); }}>
+                        Reset Filters
+                      </Button>
+                      <Button variant="contained" onClick={() => navigateTo('requests')}>
+                        Request This Book
+                      </Button>
+                    </Stack>
+                  </Paper>
+                ) : (
+                  <>
+                    <Stack direction="row" spacing={1.5} alignItems="center" flexWrap="wrap">
+                      <Typography variant="body2" color="text.secondary">
+                        <Box component="strong" sx={{ color: 'text.primary' }}>{filteredBooks.length.toLocaleString('en-IN')}</Box>{' '}
+                        {filteredBooks.length === 1 ? 'title' : 'titles'}
+                        {categoryFilter !== 'All' ? ` in ${categoryFilter}` : ''}
+                        {searchQuery.trim() ? ` matching “${searchQuery.trim()}”` : ''}
+                      </Typography>
+                      {(searchQuery.trim() || categoryFilter !== 'All' || availabilityFilter !== 'all') && (
+                        <Chip
+                          size="small"
+                          label="Clear filters"
+                          onDelete={() => { setSearchQuery(''); setCategoryFilter('All'); setAvailabilityFilter('all'); }}
+                          onClick={() => { setSearchQuery(''); setCategoryFilter('All'); setAvailabilityFilter('all'); }}
+                        />
+                      )}
+                    </Stack>
+
+                    {viewMode === 'grid' ? (
+                      <>
+                        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(225px, 1fr))', gap: 2.5 }}>
+                          {visibleBooks.map((book) => {
+                            const saved = bookmarkMap.has(book.id);
+                            const inCart = cartIdSet.has(book.id);
+                            const available = Number(book.availableCopies || 0) > 0;
+                            return (
+                              <Card
+                                key={book.id}
+                                variant="outlined"
+                                onClick={() => setSelectedBook(book)}
+                                sx={{
+                                  cursor: 'pointer',
+                                  display: 'flex',
+                                  flexDirection: 'column',
+                                  overflow: 'hidden',
+                                  transition: 'transform 160ms ease, box-shadow 160ms ease',
+                                  '&:hover': { transform: 'translateY(-3px)', boxShadow: 4 },
                                 }}
                               >
-                                <Clock size={12} /> Hold
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      </article>
-                    );
-                  })}
-                </div>
-                <div className="catalog-pagination">
-                  <span className="catalog-pagination-count">
-                    Showing {visibleBooks.length.toLocaleString('en-IN')} of {filteredBooks.length.toLocaleString('en-IN')} books
-                  </span>
-                  {visibleBooks.length < filteredBooks.length && (
-                    <button
-                      type="button"
-                      className="btn btn-secondary"
-                      onClick={() => setVisibleCount((c) => c + 24)}
-                    >
-                      Load More ({(filteredBooks.length - visibleBooks.length).toLocaleString('en-IN')} remaining)
-                    </button>
-                  )}
-                </div>
-                </>
-              ) : (
-                <>
-                <div className="panel">
-                  <div className="table-scroll">
-                    <table className="data-table">
-                      <thead>
-                        <tr>
-                          <th>Title &amp; Author</th>
-                          <th>Category</th>
-                          <th>ISBN</th>
-                          <th>Shelf</th>
-                          <th>Copies</th>
-                          <th>Rating</th>
-                          <th style={{ textAlign: 'right' }}>Action</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {visibleBooks.map((book) => {
-                          const available = Number(book.availableCopies || 0) > 0;
-                          return (
-                            <tr key={book.id} onClick={() => setSelectedBook(book)} style={{ cursor: 'pointer' }}>
-                              <td>
-                                <div className="table-book-cell">
-                                  <img
-                                    className="table-thumb"
-                                    src={book.coverUrl || '/images/cover-fiction.jpg'}
-                                    alt={book.title}
-                                    loading="lazy"
-                                    onError={onCoverImageError(book.category)}
-                                  />
-                                  <div>
-                                    <div className="table-primary">{book.title}</div>
-                                    <div className="table-secondary">{book.author}</div>
-                                  </div>
-                                </div>
-                              </td>
-                              <td>{book.category}</td>
-                              <td className="mono" style={{ fontSize: '0.8rem' }}>{book.isbn}</td>
-                              <td><span className="cover-shelf">{book.shelfLocation}</span></td>
-                              <td>
-                                <span className={`badge ${available ? 'badge-ok' : 'badge-danger'}`}>
-                                  {book.availableCopies}/{book.totalCopies}
-                                </span>
-                              </td>
-                              <td>{Number(book.rating || 4.5).toFixed(1)}</td>
-                              <td style={{ textAlign: 'right' }}>
-                                <button
-                                  type="button"
-                                  className="btn btn-secondary btn-sm"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setSelectedBook(book);
-                                  }}
-                                >
-                                  View
-                                </button>
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-                <div className="catalog-pagination">
-                  <span className="catalog-pagination-count">
-                    Showing {visibleBooks.length.toLocaleString('en-IN')} of {filteredBooks.length.toLocaleString('en-IN')} books
-                  </span>
-                  {visibleBooks.length < filteredBooks.length && (
-                    <button
-                      type="button"
-                      className="btn btn-secondary"
-                      onClick={() => setVisibleCount((c) => c + 40)}
-                    >
-                      Load More ({(filteredBooks.length - visibleBooks.length).toLocaleString('en-IN')} remaining)
-                    </button>
-                  )}
-                </div>
-                </>
-              )}
-                </>
-              )}
-            </>
-          )}
+                                <Box sx={{ position: 'relative', aspectRatio: '4 / 3.1', overflow: 'hidden', bgcolor: 'action.hover' }}>
+                                  <BookCover src={book.coverUrl} alt={book.title} category={book.category} size="sm" />
+                                  <Box sx={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(16,24,20,0.2) 0%, transparent 45%)' }} />
+                                  <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ position: 'absolute', top: 10, left: 10, right: 10 }}>
+                                    <Chip label={book.shelfLocation} size="small" sx={{ height: 22, fontSize: '0.68rem', bgcolor: 'rgba(255,255,255,0.92)', color: '#1b2621' }} />
+                                    <IconButton
+                                      size="small"
+                                      onClick={(e) => handleToggleBookmark(book, e)}
+                                      aria-label={saved ? 'Remove bookmark' : 'Save bookmark'}
+                                      sx={{
+                                        bgcolor: saved ? 'secondary.main' : 'rgba(255,255,255,0.9)',
+                                        color: saved ? '#fff' : '#1b2621',
+                                        '&:hover': { bgcolor: saved ? 'secondary.dark' : '#fff' },
+                                      }}
+                                    >
+                                      {saved ? <BookmarkIcon sx={{ fontSize: 16 }} /> : <BookmarkBorderIcon sx={{ fontSize: 16 }} />}
+                                    </IconButton>
+                                  </Stack>
+                                </Box>
 
-          {activeTab === 'kiosk' && (
-            <CirculationDeskView
-              books={books}
-              loans={loans}
-              members={adminOverview?.members || []}
-              user={user}
-              isAdmin={isAdmin}
-              settings={settings}
-              onSignIn={ensureSignedIn}
-              onBatchCheckout={handleBatchCheckout}
-              onCheckIn={handleReturnLoan}
-              onNotify={notify}
-            />
-          )}
+                                <CardContent sx={{ p: 2, flex: 1, display: 'flex', flexDirection: 'column' }}>
+                                  <Typography variant="overline" color="secondary" sx={{ fontWeight: 700, fontSize: '0.65rem', lineHeight: 1.2, letterSpacing: '0.07em' }}>
+                                    {book.category}
+                                  </Typography>
+                                  <Typography
+                                    variant="subtitle1"
+                                    sx={{
+                                      fontFamily: "'Fraunces', Georgia, serif",
+                                      fontWeight: 600,
+                                      fontSize: '1.02rem',
+                                      lineHeight: 1.28,
+                                      mt: 0.4,
+                                      display: '-webkit-box',
+                                      WebkitLineClamp: 2,
+                                      WebkitBoxOrient: 'vertical',
+                                      overflow: 'hidden',
+                                    }}
+                                  >
+                                    {book.title}
+                                  </Typography>
+                                  <Typography variant="caption" color="text.secondary" noWrap sx={{ mt: 0.25, mb: 1.5, display: 'block' }}>
+                                    {book.author}
+                                  </Typography>
 
-          {activeTab === 'loans' && (
-            <LoansView
-              loans={loans}
-              isAdmin={isAdmin}
-              user={user}
-              finePerDay={settings?.finePerDay || 10}
-              loanDurationDays={settings?.loanDurationDays || 14}
-              maxActiveLoans={settings?.maxActiveLoans || 5}
-              onSignIn={ensureSignedIn}
-              onReturn={handleReturnLoan}
-              onRenew={handleRenewLoan}
-              onPayFine={handlePayFineDesk}
-              onOpenUpi={(loan) => setUpiLoan(loan)}
-              onOpenKiosk={() => navigateTo('kiosk')}
-            />
-          )}
+                                  <Box sx={{ mt: 'auto' }}>
+                                    <Divider sx={{ mb: 1 }} />
+                                    <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1.25 }}>
+                                      <Typography variant="caption" color={available ? 'success.main' : 'error.main'} sx={{ fontWeight: 700 }}>
+                                        ● {available ? `${book.availableCopies} left` : 'Out of stock'}
+                                      </Typography>
+                                      <Stack direction="row" spacing={0.35} alignItems="center">
+                                        <StarIcon sx={{ fontSize: 14, color: 'secondary.main' }} />
+                                        <Typography variant="caption" sx={{ fontWeight: 700 }}>{Number(book.rating || 4.5).toFixed(1)}</Typography>
+                                      </Stack>
+                                    </Stack>
 
-          {activeTab === 'rooms' && (
-            <StudyRoomsView
-              user={user}
-              isAdmin={isAdmin}
-              onSignIn={ensureSignedIn}
-              onNotify={notify}
-            />
-          )}
+                                    <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1}>
+                                      <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                                        ₹20<Typography component="span" variant="caption" color="text.secondary">/14d</Typography>
+                                      </Typography>
+                                      {available ? (
+                                        <Button
+                                          size="small"
+                                          variant="contained"
+                                          color={inCart ? 'secondary' : 'primary'}
+                                          startIcon={inCart ? <CheckIcon fontSize="small" /> : <ShoppingBagOutlinedIcon fontSize="small" />}
+                                          onClick={(e) => handleAddToCart(book, e)}
+                                          sx={{ px: 1.25, py: 0.5, fontSize: '0.74rem' }}
+                                        >
+                                          {inCart ? 'In Cart' : 'Add to Cart'}
+                                        </Button>
+                                      ) : (
+                                        <Button
+                                          size="small"
+                                          variant="outlined"
+                                          color="secondary"
+                                          startIcon={<AccessTimeIcon fontSize="small" />}
+                                          onClick={(e) => { e.stopPropagation(); handleHold(book); }}
+                                          sx={{ px: 1.25, py: 0.5, fontSize: '0.74rem' }}
+                                        >
+                                          Hold
+                                        </Button>
+                                      )}
+                                    </Stack>
+                                  </Box>
+                                </CardContent>
+                              </Card>
+                            );
+                          })}
+                        </Box>
 
-          {activeTab === 'digital' && (
-            <DigitalVaultView isAdmin={isAdmin} onNotify={notify} />
-          )}
+                        <Stack alignItems="center" spacing={1.25} sx={{ pt: 2 }}>
+                          <Typography variant="caption" color="text.secondary">
+                            Showing {visibleBooks.length.toLocaleString('en-IN')} of {filteredBooks.length.toLocaleString('en-IN')} books
+                          </Typography>
+                          {visibleBooks.length < filteredBooks.length && (
+                            <Button variant="outlined" onClick={() => setVisibleCount((c) => c + 24)}>
+                              Load More ({(filteredBooks.length - visibleBooks.length).toLocaleString('en-IN')} remaining)
+                            </Button>
+                          )}
+                        </Stack>
+                      </>
+                    ) : (
+                      <>
+                        <TableContainer component={Paper} variant="outlined">
+                          <Table size="small">
+                            <TableHead>
+                              <TableRow>
+                                <TableCell>Title &amp; Author</TableCell>
+                                <TableCell>Category</TableCell>
+                                <TableCell>ISBN</TableCell>
+                                <TableCell>Shelf</TableCell>
+                                <TableCell>Copies</TableCell>
+                                <TableCell>Rating</TableCell>
+                                <TableCell align="right">Action</TableCell>
+                              </TableRow>
+                            </TableHead>
+                            <TableBody>
+                              {visibleBooks.map((book) => {
+                                const available = Number(book.availableCopies || 0) > 0;
+                                return (
+                                  <TableRow key={book.id} hover onClick={() => setSelectedBook(book)} sx={{ cursor: 'pointer' }}>
+                                    <TableCell>
+                                      <Stack direction="row" spacing={1.5} alignItems="center">
+                                        <Box
+                                          component="img"
+                                          src={book.coverUrl || '/images/cover-fiction.jpg'}
+                                          alt={book.title}
+                                          loading="lazy"
+                                          onError={onCoverImageError(book.category)}
+                                          sx={{ width: 34, height: 46, borderRadius: 1, objectFit: 'cover' }}
+                                        />
+                                        <Box>
+                                          <Typography variant="body2" sx={{ fontWeight: 700 }}>{book.title}</Typography>
+                                          <Typography variant="caption" color="text.secondary">{book.author}</Typography>
+                                        </Box>
+                                      </Stack>
+                                    </TableCell>
+                                    <TableCell>{book.category}</TableCell>
+                                    <TableCell sx={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '0.78rem' }}>{book.isbn}</TableCell>
+                                    <TableCell><Chip size="small" variant="outlined" label={book.shelfLocation} /></TableCell>
+                                    <TableCell><Chip size="small" color={available ? 'success' : 'error'} label={`${book.availableCopies}/${book.totalCopies}`} /></TableCell>
+                                    <TableCell>{Number(book.rating || 4.5).toFixed(1)}</TableCell>
+                                    <TableCell align="right">
+                                      <Button size="small" variant="outlined" onClick={(e) => { e.stopPropagation(); setSelectedBook(book); }}>
+                                        View
+                                      </Button>
+                                    </TableCell>
+                                  </TableRow>
+                                );
+                              })}
+                            </TableBody>
+                          </Table>
+                        </TableContainer>
 
-          {activeTab === 'requests' && (
-            <RequestsView
-              user={user}
-              isAdmin={isAdmin}
-              onSignIn={ensureSignedIn}
-              onNotify={notify}
-            />
-          )}
+                        <Stack alignItems="center" spacing={1.25} sx={{ pt: 2 }}>
+                          <Typography variant="caption" color="text.secondary">
+                            Showing {visibleBooks.length.toLocaleString('en-IN')} of {filteredBooks.length.toLocaleString('en-IN')} books
+                          </Typography>
+                          {visibleBooks.length < filteredBooks.length && (
+                            <Button variant="outlined" onClick={() => setVisibleCount((c) => c + 40)}>
+                              Load More ({(filteredBooks.length - visibleBooks.length).toLocaleString('en-IN')} remaining)
+                            </Button>
+                          )}
+                        </Stack>
+                      </>
+                    )}
+                  </>
+                )}
+              </Stack>
+            )}
 
-          {activeTab === 'holds' && (
-            <div>
-              <div className="page-header">
-                <div>
-                  <h1>Holds &amp; Reservations</h1>
-                  <p className="page-subtitle">
+            {activeTab === 'kiosk' && (
+              <CirculationDeskView
+                books={books}
+                loans={loans}
+                members={adminOverview?.members || []}
+                user={user}
+                isAdmin={isAdmin}
+                settings={settings}
+                onSignIn={ensureSignedIn}
+                onBatchCheckout={handleBatchCheckout}
+                onCheckIn={handleReturnLoan}
+                onNotify={notify}
+              />
+            )}
+
+            {activeTab === 'loans' && (
+              <LoansView
+                loans={loans}
+                isAdmin={isAdmin}
+                user={user}
+                finePerDay={settings?.finePerDay || 10}
+                loanDurationDays={settings?.loanDurationDays || 14}
+                maxActiveLoans={settings?.maxActiveLoans || 5}
+                onSignIn={ensureSignedIn}
+                onReturn={handleReturnLoan}
+                onRenew={handleRenewLoan}
+                onPayFine={handlePayFineDesk}
+                onOpenUpi={(loan) => setUpiLoan(loan)}
+                onOpenKiosk={() => navigateTo('kiosk')}
+              />
+            )}
+
+            {activeTab === 'rooms' && (
+              <StudyRoomsView user={user} isAdmin={isAdmin} onSignIn={ensureSignedIn} onNotify={notify} />
+            )}
+
+            {activeTab === 'digital' && <DigitalVaultView isAdmin={isAdmin} onNotify={notify} />}
+
+            {activeTab === 'requests' && (
+              <RequestsView user={user} isAdmin={isAdmin} onSignIn={ensureSignedIn} onNotify={notify} />
+            )}
+
+            {activeTab === 'holds' && (
+              <Stack spacing={3}>
+                <Box>
+                  <Typography variant="h4" sx={{ fontSize: { xs: '1.5rem', md: '1.85rem' } }}>Holds &amp; Reservations</Typography>
+                  <Typography variant="body2" color="text.secondary">
                     Waitlisted books automatically move to Ready when a copy is returned.
-                  </p>
-                </div>
-              </div>
+                  </Typography>
+                </Box>
 
-              {!user ? (
-                <div className="empty-state">
-                  <div className="empty-icon"><Clock size={24} /></div>
-                  <h3>Sign in to manage holds</h3>
-                  <p>Reserve books that are currently checked out and claim them when they return.</p>
-                  <button type="button" className="btn btn-primary" onClick={ensureSignedIn}>
-                    Sign In
-                  </button>
-                </div>
-              ) : (
-                <div className="panel">
-                  {reservations.length === 0 ? (
-                    <div style={{ padding: '44px 20px', textAlign: 'center', color: 'var(--ink-secondary)' }}>
-                      No hold requests yet. Place a hold on any out-of-stock book in the catalog.
-                    </div>
-                  ) : (
-                    <div className="table-scroll">
-                      <table className="data-table">
-                        <thead>
-                          <tr>
-                            <th>Book</th>
-                            {isAdmin && <th>Member</th>}
-                            <th>Status</th>
-                            <th>Requested</th>
-                            <th style={{ textAlign: 'right' }}>Actions</th>
-                          </tr>
-                        </thead>
-                        <tbody>
+                {!user ? (
+                  <Paper variant="outlined" sx={{ p: 6, textAlign: 'center', borderRadius: 4 }}>
+                    <AccessTimeIcon color="primary" sx={{ fontSize: 40, mb: 1 }} />
+                    <Typography variant="h5" sx={{ mb: 1 }}>Sign in to manage holds</Typography>
+                    <Typography variant="body2" color="text.secondary" sx={{ mb: 2.5 }}>
+                      Reserve books that are currently checked out and claim them when they return.
+                    </Typography>
+                    <Button variant="contained" onClick={ensureSignedIn}>Sign In</Button>
+                  </Paper>
+                ) : (
+                  <TableContainer component={Paper} variant="outlined">
+                    {reservations.length === 0 ? (
+                      <Typography variant="body2" color="text.secondary" sx={{ p: 5, textAlign: 'center' }}>
+                        No hold requests yet. Place a hold on any out-of-stock book in the catalog.
+                      </Typography>
+                    ) : (
+                      <Table size="small">
+                        <TableHead>
+                          <TableRow>
+                            <TableCell>Book</TableCell>
+                            {isAdmin && <TableCell>Member</TableCell>}
+                            <TableCell>Status</TableCell>
+                            <TableCell>Requested</TableCell>
+                            <TableCell align="right">Actions</TableCell>
+                          </TableRow>
+                        </TableHead>
+                        <TableBody>
                           {reservations.map((r) => {
                             const reqDate = typeof r.createdAt?.toDate === 'function'
                               ? r.createdAt.toDate().toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })
                               : '—';
                             return (
-                              <tr key={r.id}>
-                                <td>
-                                  <div className="table-primary">{r.bookTitle}</div>
-                                  <div className="table-secondary">{r.bookAuthor}</div>
-                                </td>
-                                {isAdmin && <td>{r.userName}</td>}
-                                <td>
-                                  <span
-                                    className={`badge ${
-                                      r.status === 'ready'
-                                        ? 'badge-ok'
-                                        : r.status === 'waiting'
-                                          ? 'badge-warn'
-                                          : 'badge-neutral'
-                                    }`}
-                                  >
-                                    {r.status}
-                                  </span>
-                                </td>
-                                <td>{reqDate}</td>
-                                <td style={{ textAlign: 'right' }}>
-                                  <div style={{ display: 'inline-flex', gap: 6 }}>
+                              <TableRow key={r.id} hover>
+                                <TableCell>
+                                  <Typography variant="body2" sx={{ fontWeight: 700 }}>{r.bookTitle}</Typography>
+                                  <Typography variant="caption" color="text.secondary">{r.bookAuthor}</Typography>
+                                </TableCell>
+                                {isAdmin && <TableCell>{r.userName}</TableCell>}
+                                <TableCell>
+                                  <Chip size="small" color={r.status === 'ready' ? 'success' : r.status === 'waiting' ? 'warning' : 'default'} label={r.status} sx={{ textTransform: 'capitalize' }} />
+                                </TableCell>
+                                <TableCell>{reqDate}</TableCell>
+                                <TableCell align="right">
+                                  <Stack direction="row" spacing={0.75} justifyContent="flex-end">
                                     {r.status === 'ready' && (
-                                      <button
-                                        type="button"
-                                        className="btn btn-primary btn-sm"
-                                        onClick={() => handleFulfillHold(r)}
-                                      >
-                                        Claim &amp; Borrow
-                                      </button>
+                                      <Button size="small" variant="contained" onClick={() => handleFulfillHold(r)}>Claim &amp; Borrow</Button>
                                     )}
                                     {(r.status === 'waiting' || r.status === 'ready') && (
-                                      <button
-                                        type="button"
-                                        className="btn btn-secondary btn-sm"
-                                        onClick={() => handleCancelHold(r)}
-                                      >
-                                        Cancel
-                                      </button>
+                                      <Button size="small" variant="outlined" onClick={() => handleCancelHold(r)}>Cancel</Button>
                                     )}
-                                  </div>
-                                </td>
-                              </tr>
+                                  </Stack>
+                                </TableCell>
+                              </TableRow>
                             );
                           })}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
+                        </TableBody>
+                      </Table>
+                    )}
+                  </TableContainer>
+                )}
+              </Stack>
+            )}
 
-          {activeTab === 'reading-list' && (
-            <div>
-              <div className="page-header">
-                <div>
-                  <h1>My Reading List</h1>
-                  <p className="page-subtitle">Personal bookmarks and private reading notes.</p>
-                </div>
-              </div>
+            {activeTab === 'reading-list' && (
+              <Stack spacing={3}>
+                <Box>
+                  <Typography variant="h4" sx={{ fontSize: { xs: '1.5rem', md: '1.85rem' } }}>My Reading List</Typography>
+                  <Typography variant="body2" color="text.secondary">Personal bookmarks and private reading notes.</Typography>
+                </Box>
 
-              {!user ? (
-                <div className="empty-state">
-                  <div className="empty-icon"><Bookmark size={24} /></div>
-                  <h3>Save books for later</h3>
-                  <p>Sign In to bookmark favorites and keep private notes across sessions.</p>
-                  <button type="button" className="btn btn-primary" onClick={ensureSignedIn}>
-                    Sign In
-                  </button>
-                </div>
-              ) : readingList.length === 0 ? (
-                <div className="empty-state">
-                  <div className="empty-icon"><Bookmark size={24} /></div>
-                  <h3>Your shelf is empty</h3>
-                  <p>Click the bookmark button on any catalog book to save it here.</p>
-                  <button type="button" className="btn btn-secondary" onClick={() => navigateTo('catalog')}>
-                    Explore Catalog
-                  </button>
-                </div>
-              ) : (
-                <div className="reading-list-grid">
-                  {readingList.map((item) => (
-                    <div key={item.id} className="reading-card">
-                      <img src={item.bookCoverUrl || '/images/cover-fiction.jpg'} alt={item.bookTitle} />
-                      <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
-                          <div>
-                            <div className="book-category-label" style={{ marginBottom: 2 }}>{item.bookCategory}</div>
-                            <h3 style={{ fontSize: '1.05rem', lineHeight: 1.2 }}>{item.bookTitle}</h3>
-                            <p className="table-secondary">{item.bookAuthor}</p>
-                          </div>
-                          <button
-                            type="button"
-                            className="close-icon-btn"
-                            onClick={() => handleRemoveBookmark(item)}
-                            aria-label="Remove bookmark"
-                          >
-                            <Trash2 size={15} />
-                          </button>
-                        </div>
-                        <textarea
-                          rows={2}
-                          maxLength={500}
-                          placeholder="Add a personal note…"
-                          value={noteDrafts[item.id] ?? item.note ?? ''}
-                          onChange={(e) =>
-                            setNoteDrafts((prev) => ({ ...prev, [item.id]: e.target.value }))
-                          }
-                          style={{
-                            width: '100%',
-                            fontSize: '0.82rem',
-                            padding: '7px 10px',
-                            borderRadius: 8,
-                            border: '1px solid var(--border-light)',
-                            resize: 'none',
-                            background: 'var(--bg-subtle)',
-                            color: 'var(--ink-primary)',
-                          }}
+                {!user ? (
+                  <Paper variant="outlined" sx={{ p: 6, textAlign: 'center', borderRadius: 4 }}>
+                    <BookmarkBorderIcon color="primary" sx={{ fontSize: 40, mb: 1 }} />
+                    <Typography variant="h5" sx={{ mb: 1 }}>Save books for later</Typography>
+                    <Typography variant="body2" color="text.secondary" sx={{ mb: 2.5 }}>
+                      Sign In to bookmark favorites and keep private notes across sessions.
+                    </Typography>
+                    <Button variant="contained" onClick={ensureSignedIn}>Sign In</Button>
+                  </Paper>
+                ) : readingList.length === 0 ? (
+                  <Paper variant="outlined" sx={{ p: 6, textAlign: 'center', borderRadius: 4 }}>
+                    <BookmarkBorderIcon color="primary" sx={{ fontSize: 40, mb: 1 }} />
+                    <Typography variant="h5" sx={{ mb: 1 }}>Your shelf is empty</Typography>
+                    <Typography variant="body2" color="text.secondary" sx={{ mb: 2.5 }}>
+                      Click the bookmark button on any catalog book to save it here.
+                    </Typography>
+                    <Button variant="outlined" onClick={() => navigateTo('catalog')}>Explore Catalog</Button>
+                  </Paper>
+                ) : (
+                  <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' }, gap: 2 }}>
+                    {readingList.map((item) => (
+                      <Card key={item.id} variant="outlined" sx={{ p: 2, display: 'flex', gap: 2 }}>
+                        <Box
+                          component="img"
+                          src={item.bookCoverUrl || '/images/cover-fiction.jpg'}
+                          alt={item.bookTitle}
+                          sx={{ width: 68, height: 96, borderRadius: 1.5, objectFit: 'cover', flexShrink: 0 }}
                         />
-                        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                          <button
-                            type="button"
-                            className="btn btn-secondary btn-sm"
-                            onClick={() => handleSaveNote(item)}
-                          >
-                            Save Note
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
+                        <Stack spacing={1} sx={{ flex: 1, minWidth: 0 }}>
+                          <Stack direction="row" justifyContent="space-between" alignItems="flex-start">
+                            <Box sx={{ minWidth: 0 }}>
+                              <Typography variant="overline" color="secondary" sx={{ fontWeight: 700, fontSize: '0.65rem' }}>
+                                {item.bookCategory}
+                              </Typography>
+                              <Typography variant="subtitle2" noWrap sx={{ fontWeight: 700 }}>{item.bookTitle}</Typography>
+                              <Typography variant="caption" color="text.secondary">{item.bookAuthor}</Typography>
+                            </Box>
+                            <IconButton size="small" color="error" onClick={() => handleRemoveBookmark(item)} aria-label="Remove bookmark">
+                              <DeleteOutlineIcon fontSize="small" />
+                            </IconButton>
+                          </Stack>
+                          <TextField
+                            multiline
+                            rows={2}
+                            fullWidth
+                            size="small"
+                            placeholder="Add a personal note…"
+                            value={noteDrafts[item.id] ?? item.note ?? ''}
+                            onChange={(e) => setNoteDrafts((prev) => ({ ...prev, [item.id]: e.target.value }))}
+                            slotProps={{ htmlInput: { maxLength: 500 } }}
+                          />
+                          <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+                            <Button size="small" variant="outlined" onClick={() => handleSaveNote(item)}>Save Note</Button>
+                          </Box>
+                        </Stack>
+                      </Card>
+                    ))}
+                  </Box>
+                )}
+              </Stack>
+            )}
 
-          {activeTab === 'admin' && isStaff && (
-            <AdminDeskView
-              overview={adminOverview}
-              loading={overviewLoading}
-              isSuperAdmin={isAdmin}
-              libraries={libraries}
-              activeLibraryId={activeLibraryId}
-              onSwitchLibrary={handleSwitchLibrary}
-              onLibrariesChanged={refreshLibraries}
-              onRefresh={refreshAdminOverview}
-              onOpenAddBook={() => {
-                setEditingBook(null);
-                setShowBookModal(true);
+            {activeTab === 'admin' && isStaff && (
+              <AdminDeskView
+                overview={adminOverview}
+                loading={overviewLoading}
+                isSuperAdmin={isAdmin}
+                libraries={libraries}
+                activeLibraryId={activeLibraryId}
+                onSwitchLibrary={handleSwitchLibrary}
+                onLibrariesChanged={refreshLibraries}
+                onRefresh={refreshAdminOverview}
+                onOpenAddBook={() => { setEditingBook(null); setShowBookModal(true); }}
+                onOpenCsvImport={() => setShowCsvImport(true)}
+                onVerifyPayment={handleVerifyPayment}
+                onSaveSettings={handleSaveSettings}
+                onNotify={notify}
+              />
+            )}
+
+            {activeTab === 'pricing' && (
+              <SaasLandingView
+                language={lang}
+                user={user}
+                onExploreCatalog={() => navigateTo('catalog')}
+                onOpenAuth={ensureSignedIn}
+                onOpenLegal={(sec) => setLegalSection(sec)}
+                showToast={notify}
+              />
+            )}
+
+            {activeTab === 'profile' && (
+              <ProfileView
+                user={user}
+                profile={profile}
+                privateProfile={privateProfile}
+                coupon={coupon}
+                activeLoansCount={stats.myActiveLoansCount}
+                unpaidFines={stats.unpaidFines}
+                maxActiveLoans={settings?.maxActiveLoans || 5}
+                onSignIn={ensureSignedIn}
+                onSaveProfile={handleSaveProfile}
+                onOpenCart={() => setShowCart(true)}
+                onNotify={notify}
+              />
+            )}
+
+            <Box
+              component="footer"
+              className="no-print"
+              sx={{
+                mt: 5,
+                pt: 2.5,
+                borderTop: 1,
+                borderColor: 'divider',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: 2,
               }}
-              onOpenCsvImport={() => setShowCsvImport(true)}
-              onVerifyPayment={handleVerifyPayment}
-              onSaveSettings={handleSaveSettings}
-              onNotify={notify}
-            />
-          )}
-
-          {activeTab === 'pricing' && (
-            <SaasLandingView
-              language={lang}
-              user={user}
-              onExploreCatalog={() => navigateTo('catalog')}
-              onOpenAuth={ensureSignedIn}
-              onOpenLegal={(sec) => setLegalSection(sec)}
-              showToast={notify}
-            />
-          )}
-
-          {activeTab === 'profile' && (
-            <ProfileView
-              user={user}
-              profile={profile}
-              privateProfile={privateProfile}
-              coupon={coupon}
-              activeLoansCount={stats.myActiveLoansCount}
-              unpaidFines={stats.unpaidFines}
-              maxActiveLoans={settings?.maxActiveLoans || 5}
-              onSignIn={ensureSignedIn}
-              onSaveProfile={handleSaveProfile}
-              onOpenCart={() => setShowCart(true)}
-              onNotify={notify}
-            />
-          )}
-
-          <footer className="site-footer no-print">
-            <span>© {new Date().getFullYear()} {settings?.payeeName || 'LibrisVault Library'}</span>
-            <nav className="site-footer-links" aria-label="Library policies">
-              <button type="button" onClick={() => setLegalSection('privacy')}>Privacy</button>
-              <button type="button" onClick={() => setLegalSection('terms')}>Borrowing Terms</button>
-              <button type="button" onClick={() => setLegalSection('refund')}>Refund Policy</button>
-              <button type="button" onClick={() => setLegalSection('help')}>Help &amp; Support</button>
-            </nav>
-          </footer>
-        </main>
-      </div>
+            >
+              <Typography variant="caption" color="text.secondary">
+                © {new Date().getFullYear()} {settings?.payeeName || 'LibrisVault Library'} · Built with React &amp; Material UI
+              </Typography>
+              <Stack direction="row" spacing={2} flexWrap="wrap">
+                <Link component="button" type="button" variant="caption" color="text.secondary" underline="hover" onClick={() => setLegalSection('privacy')}>Privacy</Link>
+                <Link component="button" type="button" variant="caption" color="text.secondary" underline="hover" onClick={() => setLegalSection('terms')}>Borrowing Terms</Link>
+                <Link component="button" type="button" variant="caption" color="text.secondary" underline="hover" onClick={() => setLegalSection('refund')}>Refund Policy</Link>
+                <Link component="button" type="button" variant="caption" color="text.secondary" underline="hover" onClick={() => setLegalSection('help')}>Help &amp; Support</Link>
+              </Stack>
+            </Box>
+          </Box>
+        </Box>
+      </Box>
 
       {selectedBook && (
         <BookDetailDrawer
@@ -1949,16 +2061,10 @@ export default function App() {
           onClose={() => setSelectedBook(null)}
           onBorrow={handleBorrow}
           onAddToCart={(b) => handleAddToCart(b)}
-          onOpenCart={() => {
-            setSelectedBook(null);
-            setShowCart(true);
-          }}
+          onOpenCart={() => { setSelectedBook(null); setShowCart(true); }}
           onHold={handleHold}
           onToggleBookmark={(b) => handleToggleBookmark(b)}
-          onEdit={(b) => {
-            setEditingBook(b);
-            setShowBookModal(true);
-          }}
+          onEdit={(b) => { setEditingBook(b); setShowBookModal(true); }}
           onDelete={handleDeleteBook}
           onSignIn={ensureSignedIn}
           onNotify={notify}
@@ -1968,19 +2074,13 @@ export default function App() {
       {showBookModal && (
         <BookModal
           book={editingBook}
-          onClose={() => {
-            setShowBookModal(false);
-            setEditingBook(null);
-          }}
+          onClose={() => { setShowBookModal(false); setEditingBook(null); }}
           onSave={handleSaveBook}
         />
       )}
 
       {showCsvImport && (
-        <CsvImportModal
-          onClose={() => setShowCsvImport(false)}
-          onImport={handleBulkImport}
-        />
+        <CsvImportModal onClose={() => setShowCsvImport(false)} onImport={handleBulkImport} />
       )}
 
       {activeReceipt && (
@@ -1992,26 +2092,22 @@ export default function App() {
             const firstItem = r.items?.[0];
             if (!firstItem?.loanId) return;
             setActiveReceipt(null);
-            setUpiLoan({
-              id: firstItem.loanId,
-              bookTitle: firstItem.title,
-              effectiveFine: r.fineAmount,
-              fineAmount: r.fineAmount,
-            });
+            setUpiLoan({ id: firstItem.loanId, bookTitle: firstItem.title, effectiveFine: r.fineAmount, fineAmount: r.fineAmount });
           }}
         />
       )}
 
       {showScrollTop && (
-        <button
-          type="button"
-          className="scroll-top-fab no-print"
-          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+        <Fab
+          color="primary"
+          size="small"
+          className="no-print"
           aria-label="Back to top"
-          title="Back to top"
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          sx={{ position: 'fixed', bottom: 24, right: 24, zIndex: 1100 }}
         >
-          <ArrowUp size={18} />
-        </button>
+          <KeyboardArrowUpIcon />
+        </Fab>
       )}
 
       {upiLoan && (
@@ -2029,9 +2125,8 @@ export default function App() {
           }}
           onCouponApplied={(res) => {
             if (res.coupon) setCoupon(res.coupon);
-            if (res.paidInFull) {
-              notify(`Paid in full with WELCOME10! Saved ₹${res.applied}.`);
-            } else {
+            if (res.paidInFull) notify(`Paid in full with WELCOME10! Saved ₹${res.applied}.`);
+            else {
               notify(`Applied ₹${res.applied} WELCOME10 discount! ₹${res.remainingDue} remaining.`);
               setUpiLoan((prev) => (prev ? { ...prev, effectiveFine: res.remainingDue, fineAmount: res.remainingDue } : prev));
             }
@@ -2061,10 +2156,7 @@ export default function App() {
 
       {showAuthModal && (
         <AuthModal
-          onClose={() => {
-            setShowAuthModal(false);
-            setReopenCartAfterAuth(false);
-          }}
+          onClose={() => { setShowAuthModal(false); setReopenCartAfterAuth(false); }}
           onEmailAuth={handleEmailAuth}
           onGoogleAuth={handleGoogleAuth}
         />
@@ -2083,19 +2175,25 @@ export default function App() {
       )}
 
       {isOffline && (
-        <div className="offline-banner" role="status" aria-live="polite">
+        <Alert severity="warning" variant="filled" sx={{ position: 'fixed', bottom: 16, left: '50%', transform: 'translateX(-50%)', zIndex: 1400 }}>
           You appear to be offline — changes will resume when your connection returns.
-        </div>
+        </Alert>
       )}
 
-      <div className="toast-container" aria-live="polite">
+      <Stack spacing={1} aria-live="polite" sx={{ position: 'fixed', bottom: 20, right: 20, zIndex: 1500, maxWidth: 380 }}>
         {toasts.map((t) => (
-          <div key={t.id} className={`toast ${t.type === 'error' ? 'error' : ''}`}>
-            {t.type === 'error' ? <AlertCircle size={17} /> : <CheckCircle2 size={17} color="#d9a75c" />}
-            <span>{t.message}</span>
-          </div>
+          <Alert
+            key={t.id}
+            severity={t.type === 'error' ? 'error' : 'success'}
+            variant="filled"
+            onClose={() => setToasts((prev) => prev.filter((x) => x.id !== t.id))}
+            sx={{ boxShadow: 4, borderRadius: 2.5 }}
+          >
+            {t.message}
+          </Alert>
         ))}
-      </div>
-    </div>
+      </Stack>
+    </ThemeProvider>
   );
 }
+

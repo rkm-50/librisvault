@@ -1,5 +1,20 @@
 import React from 'react';
-import { X, ShieldCheck, FileText, HelpCircle } from 'lucide-react';
+import {
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  Typography,
+  Button,
+  IconButton,
+  Stack,
+  Box,
+} from '@mui/material';
+import CloseIcon from '@mui/icons-material/Close';
+import VerifiedUserOutlinedIcon from '@mui/icons-material/VerifiedUserOutlined';
+import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined';
+import HelpOutlineIcon from '@mui/icons-material/HelpOutlineOutlined';
+import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
 
 export default function LegalModal({
   section,
@@ -17,7 +32,7 @@ export default function LegalModal({
   const meta = {
     privacy: {
       title: 'Privacy & DPDP Act 2023 Compliance',
-      icon: ShieldCheck,
+      icon: <VerifiedUserOutlinedIcon color="secondary" />,
       paragraphs: [
         'In accordance with India’s Digital Personal Data Protection (DPDP) Act 2023, LibrisVault collects and processes only the minimum personal data necessary for library membership and circulation: your name, email, member card ID, optional phone/address, loans, holds, and payment references.',
         'Your contact details and payment proofs (UTR / Razorpay transaction IDs) are accessible strictly to you and authorized library staff for fine reconciliation and due-date reminders.',
@@ -26,7 +41,7 @@ export default function LegalModal({
     },
     terms: {
       title: 'Borrowing Terms & Content Rights',
-      icon: FileText,
+      icon: <DescriptionOutlinedIcon color="secondary" />,
       paragraphs: [
         `Each active member may borrow up to ${maxActiveLoans || 5} titles concurrently for a standard loan period of ${loanDurationDays || 14} days, with up to two 7-day renewals when no hold queue is waiting.`,
         `Overdue items accrue a late fee of ₹${finePerDay || 10} per day. Reported damaged or lost copies may be assessed replacement charges at the circulation desk.`,
@@ -35,7 +50,7 @@ export default function LegalModal({
     },
     refund: {
       title: 'Refund & Cancellation Policy',
-      icon: FileText,
+      icon: <ReceiptLongOutlinedIcon color="secondary" />,
       paragraphs: [
         'Library Fine & Reading Fee Payments: Duplicate or failed UPI/Razorpay transactions where an amount is debited without loan settlement are reconciled within 3–5 business days via your UTR / Razorpay Payment ID.',
         'Institutional SaaS Subscriptions: Every school and college starts with a 14-day free trial (no card required). Annual SaaS plans may be cancelled within 14 days of initial activation for a full refund, or anytime before the next annual renewal.',
@@ -44,7 +59,7 @@ export default function LegalModal({
     },
     help: {
       title: 'Help & Support',
-      icon: HelpCircle,
+      icon: <HelpOutlineIcon color="secondary" />,
       paragraphs: [
         `Operated by ${payeeName || 'LibrisVault Library'}${supportEmail ? ` (${supportEmail})` : ''}. Use the Check-In / Out Kiosk tab to scan or type an ISBN/shelf code for fast self check-out and check-in.`,
         'For overdue fines or cart orders, pay instantly via Razorpay (UPI, PhonePe, GPay, Cards, NetBanking) for automatic verified receipts, or scan the UPI QR and submit your 12-digit UTR.',
@@ -54,32 +69,34 @@ export default function LegalModal({
   };
 
   const content = meta[section] || meta.help;
-  const Icon = content.icon;
 
   return (
-    <div className="overlay" role="dialog" aria-modal="true" aria-label={content.title} onClick={onClose}>
-      <div className="modal" style={{ maxWidth: 480 }} onClick={(e) => e.stopPropagation()}>
-        <div className="modal-header">
-          <h2 style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Icon size={18} color="#b47b2b" /> {content.title}
-          </h2>
-          <button type="button" className="close-icon-btn" onClick={onClose} aria-label="Close dialog">
-            <X size={20} />
-          </button>
-        </div>
-        <div className="modal-body" style={{ display: 'grid', gap: 14 }}>
+    <Dialog open={Boolean(section)} onClose={onClose} maxWidth="sm" fullWidth>
+      <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pr: 1.5 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          {content.icon}
+          <Typography variant="h6" component="span" sx={{ fontFamily: "'Fraunces', Georgia, serif", fontWeight: 600 }}>
+            {content.title}
+          </Typography>
+        </Box>
+        <IconButton onClick={onClose} aria-label="Close dialog" size="small">
+          <CloseIcon />
+        </IconButton>
+      </DialogTitle>
+      <DialogContent dividers>
+        <Stack spacing={2}>
           {content.paragraphs.map((p, i) => (
-            <p key={i} style={{ margin: 0, fontSize: '0.92rem', lineHeight: 1.6, color: 'var(--ink-secondary)' }}>
+            <Typography key={i} variant="body2" color="text.secondary" sx={{ lineHeight: 1.65 }}>
               {p}
-            </p>
+            </Typography>
           ))}
-        </div>
-        <div className="modal-footer">
-          <button type="button" className="btn btn-primary" onClick={onClose}>
-            Got It
-          </button>
-        </div>
-      </div>
-    </div>
+        </Stack>
+      </DialogContent>
+      <DialogActions sx={{ px: 3, py: 2 }}>
+        <Button variant="contained" onClick={onClose}>
+          Got It
+        </Button>
+      </DialogActions>
+    </Dialog>
   );
 }

@@ -1,72 +1,93 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { Bell, AlertTriangle, Clock, Smartphone, CheckCircle2 } from 'lucide-react';
+import React, { useState } from 'react';
+import {
+  IconButton,
+  Badge,
+  Menu,
+  MenuItem,
+  Box,
+  Typography,
+  Divider,
+  ListItemIcon,
+  ListItemText,
+} from '@mui/material';
+import NotificationsOutlinedIcon from '@mui/icons-material/NotificationsOutlined';
+import WarningAmberIcon from '@mui/icons-material/WarningAmber';
+import AccessTimeIcon from '@mui/icons-material/AccessTime';
+import SmartphoneIcon from '@mui/icons-material/Smartphone';
+import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutlined';
 
 export default function NotificationsBell({ notifications = [], onSelect }) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef(null);
-
-  useEffect(() => {
-    function handleOutside(e) {
-      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
-    }
-    document.addEventListener('mousedown', handleOutside);
-    return () => document.removeEventListener('mousedown', handleOutside);
-  }, []);
+  const [anchorEl, setAnchorEl] = useState(null);
+  const open = Boolean(anchorEl);
 
   const iconFor = (kind) => {
-    if (kind === 'danger') return <AlertTriangle size={15} color="#9b2c2c" />;
-    if (kind === 'upi') return <Smartphone size={15} color="#b47b2b" />;
-    if (kind === 'ready') return <CheckCircle2 size={15} color="#1e6047" />;
-    return <Clock size={15} color="#284b70" />;
+    if (kind === 'danger') return <WarningAmberIcon fontSize="small" color="error" />;
+    if (kind === 'upi') return <SmartphoneIcon fontSize="small" color="secondary" />;
+    if (kind === 'ready') return <CheckCircleOutlineIcon fontSize="small" color="success" />;
+    return <AccessTimeIcon fontSize="small" color="primary" />;
   };
 
   return (
-    <div className="notif-wrap" ref={ref}>
-      <button
-        type="button"
-        className="icon-btn-light"
+    <>
+      <IconButton
         aria-label="Library notifications"
-        onClick={() => setOpen((o) => !o)}
+        onClick={(e) => setAnchorEl(e.currentTarget)}
+        size="small"
+        sx={{ border: 1, borderColor: 'divider', borderRadius: 2.5, p: 0.85 }}
       >
-        <Bell size={18} />
-        {notifications.length > 0 && (
-          <span className="notif-count">{notifications.length > 9 ? '9+' : notifications.length}</span>
-        )}
-      </button>
+        <Badge badgeContent={notifications.length} max={9} color="error">
+          <NotificationsOutlinedIcon fontSize="small" />
+        </Badge>
+      </IconButton>
 
-      {open && (
-        <div className="notif-dropdown" role="menu">
-          <div className="notif-header">
-            <strong>Library Alerts</strong>
-            <span className="table-secondary">{notifications.length}</span>
-          </div>
-          {notifications.length === 0 ? (
-            <div style={{ padding: '24px 16px', textAlign: 'center', fontSize: '0.84rem', color: 'var(--ink-muted)' }}>
+      <Menu
+        anchorEl={anchorEl}
+        open={open}
+        onClose={() => setAnchorEl(null)}
+        slotProps={{
+          paper: {
+            sx: { width: 320, maxWidth: '92vw', borderRadius: 3, mt: 1 },
+          },
+        }}
+        transformOrigin={{ horizontal: 'right', vertical: 'top' }}
+        anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
+      >
+        <Box sx={{ px: 2, py: 1.25, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+            Library Alerts
+          </Typography>
+          <Typography variant="caption" color="text.secondary">
+            {notifications.length}
+          </Typography>
+        </Box>
+        <Divider />
+        {notifications.length === 0 ? (
+          <Box sx={{ py: 3, px: 2, textAlign: 'center' }}>
+            <Typography variant="body2" color="text.secondary">
               All caught up — no urgent alerts.
-            </div>
-          ) : (
-            <div className="notif-list">
-              {notifications.map((n) => (
-                <button
-                  key={n.id}
-                  type="button"
-                  className="notif-item"
-                  onClick={() => {
-                    setOpen(false);
-                    onSelect?.(n.targetTab);
-                  }}
-                >
-                  <span style={{ marginTop: 2, flexShrink: 0 }}>{iconFor(n.kind)}</span>
-                  <div style={{ textAlign: 'left' }}>
-                    <div className="notif-title">{n.title}</div>
-                    <div className="table-secondary">{n.detail}</div>
-                  </div>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-    </div>
+            </Typography>
+          </Box>
+        ) : (
+          notifications.map((n) => (
+            <MenuItem
+              key={n.id}
+              onClick={() => {
+                setAnchorEl(null);
+                onSelect?.(n.targetTab);
+              }}
+              sx={{ py: 1.25, alignItems: 'flex-start', whiteSpace: 'normal' }}
+            >
+              <ListItemIcon sx={{ minWidth: 32, mt: 0.35 }}>{iconFor(n.kind)}</ListItemIcon>
+              <ListItemText
+                primary={n.title}
+                secondary={n.detail}
+                primaryTypographyProps={{ variant: 'body2', fontWeight: 600 }}
+                secondaryTypographyProps={{ variant: 'caption' }}
+              />
+            </MenuItem>
+          ))
+        )}
+      </Menu>
+    </>
   );
 }

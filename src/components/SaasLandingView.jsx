@@ -1,18 +1,32 @@
 import React, { useState } from 'react';
 import {
-  CheckCircle2,
-  Building2,
-  BookOpen,
-  QrCode,
-  ShieldCheck,
-  IndianRupee,
-  Sparkles,
-  Send,
-  ArrowRight,
-  Users,
-  FileSpreadsheet,
-  Globe,
-} from 'lucide-react';
+  Box,
+  Paper,
+  Typography,
+  Button,
+  Chip,
+  Card,
+  CardContent,
+  CardActions,
+  Stack,
+  TextField,
+  MenuItem,
+  Alert,
+  Divider,
+  Link,
+} from '@mui/material';
+import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutlined';
+import ApartmentIcon from '@mui/icons-material/Apartment';
+import MenuBookIcon from '@mui/icons-material/MenuBook';
+import QrCode2Icon from '@mui/icons-material/QrCode2';
+import VerifiedUserOutlinedIcon from '@mui/icons-material/VerifiedUserOutlined';
+import CurrencyRupeeIcon from '@mui/icons-material/CurrencyRupee';
+import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
+import SendIcon from '@mui/icons-material/Send';
+import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
+import GroupOutlinedIcon from '@mui/icons-material/GroupOutlined';
+import TableChartOutlinedIcon from '@mui/icons-material/TableChartOutlined';
+import LanguageIcon from '@mui/icons-material/Language';
 import { api } from '../lib/api';
 
 const PLANS = [
@@ -126,7 +140,7 @@ export default function SaasLandingView({
   const isHi = language === 'hi';
   const [selectedPlan, setSelectedPlan] = useState('Institution Pro (₹24,999/yr)');
   const [institutionName, setInstitutionName] = useState('');
-  const [contactName, setContactName] = useState(user?.name || '');
+  const [contactName, setContactName] = useState(user?.displayName || user?.name || '');
   const [email, setEmail] = useState(user?.email || '');
   const [phone, setPhone] = useState(user?.phone || '');
   const [memberCount, setMemberCount] = useState('500 - 2,000');
@@ -164,7 +178,7 @@ export default function SaasLandingView({
         planInterest: selectedPlan,
         notes: notes.trim(),
       });
-      setSubmittedId(res?.inquiry?.id || 'LV-PILOT');
+      setSubmittedId(res?.inquiry?.id || res?.id || 'LV-PILOT');
       setInstitutionName('');
       setNotes('');
       showToast?.(
@@ -180,239 +194,333 @@ export default function SaasLandingView({
     }
   };
 
+  const featurePills = [
+    { icon: <ApartmentIcon fontSize="small" />, label: isHi ? 'मल्टी-ब्रांच लाइब्रेरी' : 'Multi-Branch Isolation' },
+    { icon: <QrCode2Icon fontSize="small" />, label: isHi ? 'QR व बारकोड डेस्क' : 'QR & Barcode Desk' },
+    { icon: <CurrencyRupeeIcon fontSize="small" />, label: isHi ? 'Razorpay + UPI रसीद' : 'Razorpay & UPI Receipts' },
+    { icon: <TableChartOutlinedIcon fontSize="small" />, label: isHi ? 'Excel/CSV + PDF रिपोर्ट' : 'CSV Bulk & PDF Reports' },
+    { icon: <VerifiedUserOutlinedIcon fontSize="small" />, label: isHi ? 'DPDP Act 2023 सुरक्षित' : 'DPDP Act 2023 Compliant' },
+    { icon: <LanguageIcon fontSize="small" />, label: isHi ? 'हिंदी व English UI' : 'Hindi & English UI' },
+  ];
+
   return (
-    <div className="saas-landing-wrap">
-      <section className="saas-hero-card">
-        <div className="saas-hero-badge">
-          <Sparkles size={15} />
-          <span>
-            {isHi
-              ? 'भारतीय स्कूल, कॉलेज और यूनिवर्सिटी लाइब्रेरी के लिए'
-              : 'Built for Indian Schools, Colleges & Universities'}
-          </span>
-        </div>
-        <h2>
+    <Stack spacing={4}>
+      <Paper
+        elevation={0}
+        sx={{
+          p: { xs: 3, md: 4.5 },
+          borderRadius: 4,
+          background: 'linear-gradient(135deg, #16392c 0%, #1e4d3b 55%, #245c47 100%)',
+          color: '#ffffff',
+          boxShadow: '0 12px 32px rgba(22, 57, 44, 0.22)',
+        }}
+      >
+        <Chip
+          icon={<AutoAwesomeIcon sx={{ color: '#f3d299 !important' }} />}
+          label={isHi ? 'भारतीय स्कूल, कॉलेज और यूनिवर्सिटी लाइब्रेरी के लिए' : 'Built for Indian Schools, Colleges & Universities'}
+          sx={{
+            mb: 2,
+            bgcolor: 'rgba(217, 167, 92, 0.18)',
+            color: '#f3d299',
+            border: '1px solid rgba(217, 167, 92, 0.35)',
+          }}
+        />
+        <Typography variant="h3" sx={{ color: '#ffffff', fontSize: { xs: '1.6rem', md: '2.2rem' }, mb: 1.5, lineHeight: 1.2 }}>
           {isHi
             ? 'LibrisVault SaaS — आपकी पूरी लाइब्रेरी अब क्लाउड पर'
             : 'LibrisVault SaaS — Complete Cloud Library Operating System'}
-        </h2>
-        <p className="saas-hero-sub">
+        </Typography>
+        <Typography variant="body1" sx={{ color: 'rgba(255,255,255,0.88)', maxWidth: 720, mb: 3, lineHeight: 1.6 }}>
           {isHi
             ? 'मल्टी-ब्रांच सपोर्ट, QR मेंबर कार्ड, स्मार्ट ISBN स्कैन, Razorpay/UPI फाइन कलेक्शन, और NAAC-रेडी ऑडिट रिपोर्ट्स — मिनटों में शुरू करें।'
             : 'Multi-branch isolation, QR member cards, smart ISBN lookup, verified Razorpay & UPI fine collection, and audit-ready reports — launch in minutes.'}
-        </p>
+        </Typography>
 
-        <div className="saas-hero-actions">
-          <button type="button" className="btn btn-primary" onClick={() => handleSelectPlan('Free Trial (14 Days)')}>
-            <Send size={16} />
-            <span>{isHi ? '14-दिन का फ्री पायलट शुरू करें' : 'Start 14-Day Free Pilot'}</span>
-          </button>
-          <button type="button" className="btn btn-secondary" onClick={onExploreCatalog}>
-            <BookOpen size={16} />
-            <span>{isHi ? 'लाइव कैटलॉग देखें (5,000+ किताबें)' : 'Explore Live Catalog (5,000+ Books)'}</span>
-          </button>
+        <Stack direction="row" spacing={1.5} flexWrap="wrap" useFlexGap sx={{ mb: 3 }}>
+          <Button
+            variant="contained"
+            color="secondary"
+            size="large"
+            startIcon={<SendIcon />}
+            onClick={() => handleSelectPlan('Free Trial (14 Days)')}
+          >
+            {isHi ? '14-दिन का फ्री पायलट शुरू करें' : 'Start 14-Day Free Pilot'}
+          </Button>
+          <Button
+            variant="outlined"
+            size="large"
+            startIcon={<MenuBookIcon />}
+            onClick={onExploreCatalog}
+            sx={{ color: '#fff', borderColor: 'rgba(255,255,255,0.35)', '&:hover': { borderColor: '#fff', bgcolor: 'rgba(255,255,255,0.08)' } }}
+          >
+            {isHi ? 'लाइव कैटलॉग देखें (5,000+ किताबें)' : 'Explore Live Catalog (5,000+ Books)'}
+          </Button>
           {!user && (
-            <button type="button" className="btn btn-secondary" onClick={onOpenAuth}>
-              <ArrowRight size={16} />
-              <span>{isHi ? 'डेमो / मेंबर साइन-इन' : 'Demo / Member Sign In'}</span>
-            </button>
-          )}
-        </div>
-
-        <div className="saas-feature-pills">
-          <span><Building2 size={14} /> {isHi ? 'मल्टी-ब्रांच लाइब्रेरी' : 'Multi-Branch Isolation'}</span>
-          <span><QrCode size={14} /> {isHi ? 'QR व बारकोड डेस्क' : 'QR & Barcode Desk'}</span>
-          <span><IndianRupee size={14} /> {isHi ? 'Razorpay + UPI रसीद' : 'Razorpay & UPI Receipts'}</span>
-          <span><FileSpreadsheet size={14} /> {isHi ? 'Excel/CSV + PDF रिपोर्ट' : 'CSV Bulk & PDF Reports'}</span>
-          <span><ShieldCheck size={14} /> {isHi ? 'DPDP Act 2023 सुरक्षित' : 'DPDP Act 2023 Compliant'}</span>
-          <span><Globe size={14} /> {isHi ? 'हिंदी व English UI' : 'Hindi & English UI'}</span>
-        </div>
-      </section>
-
-      <section className="saas-section-block">
-        <div className="saas-section-head">
-          <h3>{isHi ? 'संस्थानों के लिए वार्षिक प्लान्स' : 'Annual Plans for Institutions'}</h3>
-          <p>
-            {isHi
-              ? 'सदस्यों की संख्या के अनुसार पारदर्शी वार्षिक मूल्य। बिना किसी छुपे शुल्क के 14-दिन का फ्री ट्रायल।'
-              : 'Transparent annual pricing based on active members. Start with a 14-day risk-free pilot.'}
-          </p>
-        </div>
-
-        <div className="saas-pricing-grid">
-          {PLANS.map((plan) => (
-            <article
-              key={plan.id}
-              className={`saas-plan-card ${plan.popular ? 'popular' : ''} ${
-                selectedPlan === plan.id ? 'selected' : ''
-              }`}
+            <Button
+              variant="outlined"
+              size="large"
+              endIcon={<ArrowForwardIcon />}
+              onClick={onOpenAuth}
+              sx={{ color: '#fff', borderColor: 'rgba(255,255,255,0.35)', '&:hover': { borderColor: '#fff', bgcolor: 'rgba(255,255,255,0.08)' } }}
             >
-              <div className="saas-plan-top">
-                <span className="saas-plan-badge">{isHi ? plan.badgeHi : plan.badge}</span>
-                <h4>{isHi ? plan.nameHi : plan.name}</h4>
-                <div className="saas-plan-price">
-                  <strong>{plan.price}</strong>
-                  <span>{isHi ? plan.periodHi : plan.period}</span>
-                </div>
-                <div className="saas-plan-members">
-                  <Users size={14} />
-                  <span>{isHi ? plan.membersHi : plan.members}</span>
-                </div>
-              </div>
+              {isHi ? 'डेमो / मेंबर साइन-इन' : 'Demo / Member Sign In'}
+            </Button>
+          )}
+        </Stack>
 
-              <ul className="saas-plan-features">
-                {(isHi ? plan.featuresHi : plan.features).map((feat) => (
-                  <li key={feat}>
-                    <CheckCircle2 size={15} />
-                    <span>{feat}</span>
-                  </li>
-                ))}
-              </ul>
-
-              <button
-                type="button"
-                className={`btn ${plan.popular ? 'btn-primary' : 'btn-secondary'} saas-plan-btn`}
-                onClick={() => handleSelectPlan(plan.id)}
-              >
-                <span>{isHi ? 'यह प्लान चुनें' : 'Select Plan'}</span>
-                <ArrowRight size={15} />
-              </button>
-            </article>
+        <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+          {featurePills.map((p) => (
+            <Chip
+              key={p.label}
+              icon={React.cloneElement(p.icon, { sx: { color: '#f3d299 !important' } })}
+              label={p.label}
+              size="small"
+              sx={{
+                bgcolor: 'rgba(255,255,255,0.1)',
+                color: '#f8faf9',
+                border: '1px solid rgba(255,255,255,0.18)',
+              }}
+            />
           ))}
-        </div>
-      </section>
+        </Stack>
+      </Paper>
 
-      <section id="saas-pilot-form" className="saas-lead-grid">
-        <div className="saas-lead-info">
-          <h3>{isHi ? 'अपने कैंपस के लिए पायलट बुक करें' : 'Book a Live Pilot for Your Campus'}</h3>
-          <p>
+      <Box>
+        <Typography variant="h4" sx={{ fontSize: '1.45rem', mb: 0.5 }}>
+          {isHi ? 'संस्थानों के लिए वार्षिक प्लान्स' : 'Annual Plans for Institutions'}
+        </Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 2.5 }}>
+          {isHi
+            ? 'सदस्यों की संख्या के अनुसार पारदर्शी वार्षिक मूल्य। बिना किसी छुपे शुल्क के 14-दिन का फ्री ट्रायल।'
+            : 'Transparent annual pricing based on active members. Start with a 14-day risk-free pilot.'}
+        </Typography>
+
+        <Box
+          sx={{
+            display: 'grid',
+            gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(4, minmax(0, 1fr))' },
+            gap: 2,
+          }}
+        >
+          {PLANS.map((plan) => {
+            const isSelected = selectedPlan === plan.id;
+            return (
+              <Card
+                key={plan.id}
+                variant="outlined"
+                sx={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  height: '100%',
+                  borderWidth: plan.popular || isSelected ? 2 : 1,
+                  borderColor: isSelected ? 'secondary.main' : plan.popular ? 'primary.main' : 'divider',
+                  transition: 'transform 150ms ease, box-shadow 150ms ease',
+                  '&:hover': { transform: 'translateY(-3px)', boxShadow: 4 },
+                }}
+              >
+                <CardContent sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+                  <Box>
+                    <Chip
+                      label={isHi ? plan.badgeHi : plan.badge}
+                      size="small"
+                      color={plan.popular ? 'primary' : 'default'}
+                      sx={{ mb: 1.25 }}
+                    />
+                    <Typography variant="h6" sx={{ fontWeight: 700, fontSize: '1.08rem' }}>
+                      {isHi ? plan.nameHi : plan.name}
+                    </Typography>
+                    <Stack direction="row" spacing={0.75} alignItems="baseline" sx={{ mt: 0.75 }}>
+                      <Typography variant="h4" sx={{ fontWeight: 700, fontSize: '1.6rem' }}>
+                        {plan.price}
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        {isHi ? plan.periodHi : plan.period}
+                      </Typography>
+                    </Stack>
+                    <Stack direction="row" spacing={0.75} alignItems="center" sx={{ mt: 0.75 }}>
+                      <GroupOutlinedIcon fontSize="small" color="action" />
+                      <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
+                        {isHi ? plan.membersHi : plan.members}
+                      </Typography>
+                    </Stack>
+                  </Box>
+
+                  <Divider />
+
+                  <Stack spacing={1} sx={{ flex: 1 }}>
+                    {(isHi ? plan.featuresHi : plan.features).map((feat) => (
+                      <Stack key={feat} direction="row" spacing={1} alignItems="flex-start">
+                        <CheckCircleOutlineIcon color="primary" sx={{ fontSize: 17, mt: 0.15, flexShrink: 0 }} />
+                        <Typography variant="body2" color="text.secondary" sx={{ fontSize: '0.84rem', lineHeight: 1.4 }}>
+                          {feat}
+                        </Typography>
+                      </Stack>
+                    ))}
+                  </Stack>
+                </CardContent>
+                <CardActions sx={{ p: 2, pt: 0 }}>
+                  <Button
+                    fullWidth
+                    variant={plan.popular ? 'contained' : 'outlined'}
+                    endIcon={<ArrowForwardIcon />}
+                    onClick={() => handleSelectPlan(plan.id)}
+                  >
+                    {isHi ? 'यह प्लान चुनें' : 'Select Plan'}
+                  </Button>
+                </CardActions>
+              </Card>
+            );
+          })}
+        </Box>
+      </Box>
+
+      <Paper
+        id="saas-pilot-form"
+        variant="outlined"
+        sx={{
+          p: { xs: 2.5, md: 3.5 },
+          borderRadius: 4,
+          display: 'grid',
+          gridTemplateColumns: { xs: '1fr', md: '1fr 1.25fr' },
+          gap: 3.5,
+        }}
+      >
+        <Stack spacing={2}>
+          <Typography variant="h4" sx={{ fontSize: '1.35rem' }}>
+            {isHi ? 'अपने कैंपस के लिए पायलट बुक करें' : 'Book a Live Pilot for Your Campus'}
+          </Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.6 }}>
             {isHi
               ? 'एक लाइब्रेरी से पायलट शुरू करें — हम आपका शुरुआती बुक कैटलॉग और मेंबर लिस्ट इम्पोर्ट करने में मदद करेंगे।'
               : 'Pilot with one library first — our onboarding team helps import your existing book catalog and student roster.'}
-          </p>
-          <div className="saas-checklist">
-            <div><CheckCircle2 size={16} /> <span>{isHi ? 'रोल-आधारित सुरक्षा (Student / Librarian / Admin)' : 'Server-enforced Student, Librarian & Admin roles'}</span></div>
-            <div><CheckCircle2 size={16} /> <span>{isHi ? 'कॉपी रिजर्वेशन, रिन्यूअल और डबल-इश्यू रोकथाम' : 'Reservations, renewals & zero double-issuing of copies'}</span></div>
-            <div><CheckCircle2 size={16} /> <span>{isHi ? 'डेटा बैकअप और डिजिटल कंटेंट राइट्स सुरक्षा' : 'Daily JSON snapshots & licensed cover/content rights'}</span></div>
-          </div>
-          <div className="saas-legal-links">
-            <button type="button" className="text-link-btn" onClick={() => onOpenLegal?.('privacy')}>
+          </Typography>
+          <Stack spacing={1.25}>
+            {[
+              isHi ? 'रोल-आधारित सुरक्षा (Student / Librarian / Admin)' : 'Server-enforced Student, Librarian & Admin roles',
+              isHi ? 'कॉपी रिजर्वेशन, रिन्यूअल और डबल-इश्यू रोकथाम' : 'Reservations, renewals & zero double-issuing of copies',
+              isHi ? 'डेटा बैकअप और डिजिटल कंटेंट राइट्स सुरक्षा' : 'Daily JSON snapshots & licensed cover/content rights',
+            ].map((item) => (
+              <Stack key={item} direction="row" spacing={1} alignItems="center">
+                <CheckCircleOutlineIcon color="primary" fontSize="small" />
+                <Typography variant="body2">{item}</Typography>
+              </Stack>
+            ))}
+          </Stack>
+          <Divider />
+          <Stack direction="row" spacing={2} flexWrap="wrap" useFlexGap>
+            <Link component="button" type="button" variant="body2" fontWeight={600} onClick={() => onOpenLegal?.('privacy')}>
               {isHi ? 'प्राइवेसी व DPDP पॉलिसी' : 'Privacy & DPDP Policy'}
-            </button>
-            <button type="button" className="text-link-btn" onClick={() => onOpenLegal?.('terms')}>
+            </Link>
+            <Link component="button" type="button" variant="body2" fontWeight={600} onClick={() => onOpenLegal?.('terms')}>
               {isHi ? 'शर्तें व कंटेंट राइट्स' : 'Terms & Content Rights'}
-            </button>
-            <button type="button" className="text-link-btn" onClick={() => onOpenLegal?.('refund')}>
+            </Link>
+            <Link component="button" type="button" variant="body2" fontWeight={600} onClick={() => onOpenLegal?.('refund')}>
               {isHi ? 'रिफंड व रद्दीकरण पॉलिसी' : 'Refund & Cancellation'}
-            </button>
-          </div>
-        </div>
+            </Link>
+          </Stack>
+        </Stack>
 
-        <form className="saas-inquiry-form" onSubmit={handleSubmit}>
+        <Stack component="form" spacing={2} onSubmit={handleSubmit}>
           {submittedId && (
-            <div className="saas-success-banner">
-              <CheckCircle2 size={18} />
-              <div>
-                <strong>{isHi ? 'पायलट अनुरोध प्राप्त हुआ!' : 'Pilot Request Received!'}</strong>
-                <span>
-                  {isHi ? `रेफरेंस ID: ${submittedId}` : `Reference ID: ${submittedId}`}
-                </span>
-              </div>
-            </div>
+            <Alert severity="success">
+              <strong>{isHi ? 'पायलट अनुरोध प्राप्त हुआ!' : 'Pilot Request Received!'}</strong> —{' '}
+              {isHi ? `रेफरेंस ID: ${submittedId}` : `Reference ID: ${submittedId}`}
+            </Alert>
           )}
 
-          <div className="saas-form-row">
-            <label>
-              <span>{isHi ? 'संस्थान / लाइब्रेरी का नाम *' : 'Institution / Library Name *'}</span>
-              <input
-                type="text"
-                required
-                placeholder={isHi ? 'जैसे: दिल्ली पब्लिक स्कूल / IIT कैंपस' : 'e.g., St. Xavier College Library'}
-                value={institutionName}
-                onChange={(e) => setInstitutionName(e.target.value)}
-              />
-            </label>
-            <label>
-              <span>{isHi ? 'चयनित प्लान' : 'Selected Plan'}</span>
-              <select value={selectedPlan} onChange={(e) => setSelectedPlan(e.target.value)}>
-                {PLANS.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {isHi ? p.nameHi : p.name} ({p.price})
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-
-          <div className="saas-form-row">
-            <label>
-              <span>{isHi ? 'संपर्क व्यक्ति का नाम *' : 'Contact Person Name *'}</span>
-              <input
-                type="text"
-                required
-                placeholder={isHi ? 'आपका नाम' : 'Full name'}
-                value={contactName}
-                onChange={(e) => setContactName(e.target.value)}
-              />
-            </label>
-            <label>
-              <span>{isHi ? 'आधिकारिक ईमेल *' : 'Official Email *'}</span>
-              <input
-                type="email"
-                required
-                placeholder="librarian@college.edu.in"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
-            </label>
-          </div>
-
-          <div className="saas-form-row">
-            <label>
-              <span>{isHi ? 'फ़ोन / WhatsApp नंबर' : 'Phone / WhatsApp'}</span>
-              <input
-                type="tel"
-                placeholder="+91 98XXXXXXXX"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-              />
-            </label>
-            <label>
-              <span>{isHi ? 'अनुमानित सदस्य संख्या' : 'Estimated Members'}</span>
-              <select value={memberCount} onChange={(e) => setMemberCount(e.target.value)}>
-                <option value="Under 300">Under 300</option>
-                <option value="300 - 500">300 - 500</option>
-                <option value="500 - 2,000">500 - 2,000</option>
-                <option value="2,000 - 10,000">2,000 - 10,000</option>
-                <option value="10,000+">10,000+</option>
-              </select>
-            </label>
-          </div>
-
-          <label className="saas-full-field">
-            <span>{isHi ? 'अतिरिक्त आवश्यकता (वैकल्पिक)' : 'Requirements / Notes (Optional)'}</span>
-            <textarea
-              rows={3}
-              placeholder={
-                isHi
-                  ? 'कितनी किताबें, ब्रांच या डेटा माइग्रेशन चाहिए...'
-                  : 'Number of books, branches, or CSV migration needs...'
-              }
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
+            <TextField
+              label={isHi ? 'संस्थान / लाइब्रेरी का नाम' : 'Institution / Library Name'}
+              required
+              fullWidth
+              size="small"
+              placeholder={isHi ? 'जैसे: दिल्ली पब्लिक स्कूल' : 'e.g., St. Xavier College Library'}
+              value={institutionName}
+              onChange={(e) => setInstitutionName(e.target.value)}
             />
-          </label>
+            <TextField
+              select
+              label={isHi ? 'चयनित प्लान' : 'Selected Plan'}
+              fullWidth
+              size="small"
+              value={selectedPlan}
+              onChange={(e) => setSelectedPlan(e.target.value)}
+            >
+              {PLANS.map((p) => (
+                <MenuItem key={p.id} value={p.id}>
+                  {isHi ? p.nameHi : p.name} ({p.price})
+                </MenuItem>
+              ))}
+            </TextField>
+          </Box>
 
-          <button type="submit" className="btn btn-primary" disabled={submitting}>
-            <Send size={16} />
-            <span>
-              {submitting
-                ? isHi ? 'भेजा जा रहा है...' : 'Submitting...'
-                : isHi ? 'फ्री पायलट व डेमो बुक करें' : 'Request Free Pilot & Demo'}
-            </span>
-          </button>
-        </form>
-      </section>
-    </div>
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
+            <TextField
+              label={isHi ? 'संपर्क व्यक्ति का नाम' : 'Contact Person Name'}
+              required
+              fullWidth
+              size="small"
+              value={contactName}
+              onChange={(e) => setContactName(e.target.value)}
+            />
+            <TextField
+              label={isHi ? 'आधिकारिक ईमेल' : 'Official Email'}
+              type="email"
+              required
+              fullWidth
+              size="small"
+              placeholder="librarian@college.edu.in"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </Box>
+
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
+            <TextField
+              label={isHi ? 'फ़ोन / WhatsApp नंबर' : 'Phone / WhatsApp'}
+              type="tel"
+              fullWidth
+              size="small"
+              placeholder="+91 98XXXXXXXX"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+            />
+            <TextField
+              select
+              label={isHi ? 'अनुमानित सदस्य संख्या' : 'Estimated Members'}
+              fullWidth
+              size="small"
+              value={memberCount}
+              onChange={(e) => setMemberCount(e.target.value)}
+            >
+              {['Under 300', '300 - 500', '500 - 2,000', '2,000 - 10,000', '10,000+'].map((opt) => (
+                <MenuItem key={opt} value={opt}>{opt}</MenuItem>
+              ))}
+            </TextField>
+          </Box>
+
+          <TextField
+            label={isHi ? 'अतिरिक्त आवश्यकता (वैकल्पिक)' : 'Requirements / Notes (Optional)'}
+            multiline
+            rows={3}
+            fullWidth
+            size="small"
+            placeholder={
+              isHi
+                ? 'कितनी किताबें, ब्रांच या डेटा माइग्रेशन चाहिए...'
+                : 'Number of books, branches, or CSV migration needs...'
+            }
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+          />
+
+          <Button type="submit" variant="contained" size="large" startIcon={<SendIcon />} disabled={submitting}>
+            {submitting
+              ? isHi ? 'भेजा जा रहा है...' : 'Submitting...'
+              : isHi ? 'फ्री पायलट व डेमो बुक करें' : 'Request Free Pilot & Demo'}
+          </Button>
+        </Stack>
+      </Paper>
+    </Stack>
   );
 }

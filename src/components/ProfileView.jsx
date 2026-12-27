@@ -1,6 +1,26 @@
 import React, { useState, useEffect } from 'react';
 import QRCode from 'qrcode';
-import { BookMarked, Save, ShieldCheck, Printer, Tag, Copy, Check, ShoppingBag, Lock } from 'lucide-react';
+import {
+  Box,
+  Paper,
+  Typography,
+  Button,
+  Chip,
+  Stack,
+  TextField,
+  Avatar,
+  LinearProgress,
+  Divider,
+} from '@mui/material';
+import BookmarksOutlinedIcon from '@mui/icons-material/BookmarksOutlined';
+import SaveOutlinedIcon from '@mui/icons-material/SaveOutlined';
+import VerifiedUserOutlinedIcon from '@mui/icons-material/VerifiedUserOutlined';
+import PrintOutlinedIcon from '@mui/icons-material/PrintOutlined';
+import LocalOfferOutlinedIcon from '@mui/icons-material/LocalOfferOutlined';
+import ContentCopyIcon from '@mui/icons-material/ContentCopy';
+import CheckIcon from '@mui/icons-material/Check';
+import ShoppingBagOutlinedIcon from '@mui/icons-material/ShoppingBagOutlined';
+import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import { api, setSessionToken } from '../lib/api';
 
 export default function ProfileView({
@@ -16,11 +36,7 @@ export default function ProfileView({
   onOpenCart,
   onNotify,
 }) {
-  const [form, setForm] = useState({
-    displayName: '',
-    phone: '',
-    address: '',
-  });
+  const [form, setForm] = useState({ displayName: '', phone: '', address: '' });
   const [saving, setSaving] = useState(false);
   const [cardQr, setCardQr] = useState('');
   const [copiedCode, setCopiedCode] = useState(false);
@@ -50,25 +66,21 @@ export default function ProfileView({
       margin: 1,
       color: { dark: '#1a2420', light: '#ffffff' },
     })
-      .then((url) => {
-        if (active) setCardQr(url);
-      })
+      .then((url) => { if (active) setCardQr(url); })
       .catch(() => {});
-    return () => {
-      active = false;
-    };
+    return () => { active = false; };
   }, [user, cardCode]);
 
   if (!user) {
     return (
-      <div className="empty-state">
-        <div className="empty-icon"><BookMarked size={24} /></div>
-        <h3>Your Digital Library Card</h3>
-        <p>Sign In to receive your scannable QR membership pass, claim your WELCOME10 coupon, and update contact details.</p>
-        <button type="button" className="btn btn-primary" onClick={onSignIn}>
-          Sign In
-        </button>
-      </div>
+      <Paper variant="outlined" sx={{ p: 6, textAlign: 'center', borderRadius: 4 }}>
+        <BookmarksOutlinedIcon color="primary" sx={{ fontSize: 40, mb: 1 }} />
+        <Typography variant="h5" sx={{ mb: 1 }}>Your Digital Library Card</Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 3, maxWidth: 420, mx: 'auto' }}>
+          Sign In to receive your scannable QR membership pass, claim your WELCOME10 coupon, and update contact details.
+        </Typography>
+        <Button variant="contained" onClick={onSignIn}>Sign In</Button>
+      </Paper>
     );
   }
 
@@ -99,86 +111,122 @@ export default function ProfileView({
   }
 
   return (
-    <div>
-      <div className="page-header">
-        <div>
-          <h1>Member Profile &amp; QR Card</h1>
-          <p className="page-subtitle">Show this scannable QR pass at the desk or kiosk for fast check-out.</p>
-        </div>
-        <button type="button" className="btn btn-secondary" onClick={() => window.print()}>
-          <Printer size={15} /> Print Pass
-        </button>
-      </div>
+    <Stack spacing={3}>
+      <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} spacing={2}>
+        <Box>
+          <Typography variant="h4" sx={{ fontSize: { xs: '1.5rem', md: '1.85rem' } }}>
+            Member Profile &amp; QR Card
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            Show this scannable QR pass at the desk or kiosk for fast check-out.
+          </Typography>
+        </Box>
+        <Button variant="outlined" startIcon={<PrintOutlinedIcon />} onClick={() => window.print()}>
+          Print Pass
+        </Button>
+      </Stack>
 
-      <div className="profile-grid">
-        <div className="library-card receipt-print-area">
-          <div className="library-card-top">
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontFamily: 'var(--font-display)', fontSize: '1.1rem' }}>
-              <BookMarked size={18} color="#d9a75c" />
-              LibrisVault
-            </div>
-            <span className="library-card-code">{cardCode}</span>
-          </div>
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: '1fr 1.15fr' }, gap: 3 }}>
+        <Paper
+          className="receipt-print-area"
+          elevation={0}
+          sx={{
+            p: 3,
+            borderRadius: 4,
+            background: 'linear-gradient(145deg, #16392c 0%, #1e4d3b 60%, #245c47 100%)',
+            color: '#ffffff',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 2.5,
+          }}
+        >
+          <Stack direction="row" justifyContent="space-between" alignItems="center">
+            <Stack direction="row" spacing={1} alignItems="center">
+              <BookmarksOutlinedIcon sx={{ color: '#d9a75c' }} />
+              <Typography variant="h6" sx={{ fontFamily: "'Fraunces', Georgia, serif", color: '#fff' }}>
+                LibrisVault
+              </Typography>
+            </Stack>
+            <Chip label={cardCode} size="small" sx={{ bgcolor: 'rgba(255,255,255,0.14)', color: '#f3d49c', fontFamily: 'monospace' }} />
+          </Stack>
 
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14 }}>
-            <div style={{ minWidth: 0 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
-                {user.photoURL ? (
-                  <img className="user-avatar" style={{ width: 46, height: 46 }} src={user.photoURL} alt={form.displayName} />
-                ) : (
-                  <div className="user-avatar" style={{ width: 46, height: 46, fontSize: '1.1rem' }}>
-                    {(form.displayName || 'R')[0].toUpperCase()}
-                  </div>
-                )}
-                <div className="badge" style={{ background: 'rgba(217,167,92,0.18)', color: '#f3d49c' }}>
-                  <ShieldCheck size={12} />
-                  {profile?.role === 'admin' ? 'Head Librarian' : 'Active Member'}
-                </div>
-              </div>
-              <div className="library-card-name" style={{ marginTop: 4 }}>{form.displayName || user.displayName}</div>
-              <div className="library-card-email">{privateProfile?.email || user.email}</div>
-            </div>
+          <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={2}>
+            <Box sx={{ minWidth: 0 }}>
+              <Stack direction="row" spacing={1.25} alignItems="center" sx={{ mb: 1.5 }}>
+                <Avatar src={user.photoURL || undefined} alt={form.displayName} sx={{ width: 48, height: 48, bgcolor: 'secondary.main' }}>
+                  {(form.displayName || 'R')[0].toUpperCase()}
+                </Avatar>
+                <Chip
+                  size="small"
+                  icon={<VerifiedUserOutlinedIcon sx={{ color: '#f3d49c !important', fontSize: 15 }} />}
+                  label={profile?.role === 'admin' ? 'Head Librarian' : profile?.role === 'librarian' ? 'Librarian' : 'Active Member'}
+                  sx={{ bgcolor: 'rgba(217,167,92,0.2)', color: '#f3d49c' }}
+                />
+              </Stack>
+              <Typography variant="h5" sx={{ color: '#fff', fontWeight: 600 }}>
+                {form.displayName || user.displayName}
+              </Typography>
+              <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.75)' }}>
+                {privateProfile?.email || user.email}
+              </Typography>
+            </Box>
             {cardQr && (
-              <div className="card-qr-badge">
-                <img src={cardQr} alt={`QR pass ${cardCode}`} width={76} height={76} />
-              </div>
+              <Paper sx={{ p: 1, bgcolor: '#fff', borderRadius: 2, flexShrink: 0 }}>
+                <img src={cardQr} alt={`QR pass ${cardCode}`} width={78} height={78} style={{ display: 'block' }} />
+              </Paper>
             )}
-          </div>
+          </Stack>
 
-          <div className="quota-bar-wrap">
-            <div className="quota-bar-labels">
-              <span>Borrowing Quota</span>
-              <span>{activeLoansCount} / {maxActiveLoans} Books</span>
-            </div>
-            <div className="quota-track">
-              <div className="quota-fill" style={{ width: `${quotaPct}%` }} />
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 14, fontSize: '0.8rem', color: 'rgba(255,255,255,0.75)' }}>
-              <span>Lifetime borrowed: <strong>{profile?.totalBorrowed || 0}</strong></span>
-              <span>Pending fines: <strong>₹{unpaidFines}</strong></span>
-            </div>
-          </div>
+          <Box>
+            <Stack direction="row" justifyContent="space-between" sx={{ mb: 0.75 }}>
+              <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.8)' }}>Borrowing Quota</Typography>
+              <Typography variant="caption" sx={{ color: '#fff', fontWeight: 700 }}>{activeLoansCount} / {maxActiveLoans} Books</Typography>
+            </Stack>
+            <LinearProgress
+              variant="determinate"
+              value={quotaPct}
+              sx={{ height: 8, borderRadius: 4, bgcolor: 'rgba(255,255,255,0.16)', '& .MuiLinearProgress-bar': { bgcolor: '#d9a75c' } }}
+            />
+            <Stack direction="row" justifyContent="space-between" sx={{ mt: 1.5, opacity: 0.85 }}>
+              <Typography variant="caption">Lifetime borrowed: <strong>{profile?.totalBorrowed || 0}</strong></Typography>
+              <Typography variant="caption">Pending fines: <strong>₹{unpaidFines}</strong></Typography>
+            </Stack>
+          </Box>
 
-          <div className="coupon-wallet-strip">
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-              <div className="coupon-wallet-icon"><Tag size={16} /></div>
-              <div style={{ minWidth: 0 }}>
-                <div style={{ fontWeight: 700, fontSize: '0.9rem', color: '#fff', display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                  <span className="mono">{couponCode}</span>
-                  <span style={{ fontSize: '0.72rem', fontWeight: 600, background: 'rgba(217,167,92,0.22)', color: '#f3d49c', padding: '1px 7px', borderRadius: 99 }}>
-                    ₹{couponBalance} left
-                  </span>
-                </div>
-                <div style={{ fontSize: '0.76rem', color: 'rgba(255,255,255,0.74)', marginTop: 2 }}>
+          <Paper
+            elevation={0}
+            sx={{
+              p: 1.75,
+              borderRadius: 2.5,
+              bgcolor: 'rgba(255,255,255,0.1)',
+              border: '1px solid rgba(255,255,255,0.18)',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              gap: 1.5,
+              flexWrap: 'wrap',
+            }}
+          >
+            <Stack direction="row" spacing={1.25} alignItems="center">
+              <LocalOfferOutlinedIcon sx={{ color: '#f3d49c' }} />
+              <Box>
+                <Stack direction="row" spacing={1} alignItems="center">
+                  <Typography variant="subtitle2" sx={{ fontFamily: 'monospace', color: '#fff', fontWeight: 700 }}>
+                    {couponCode}
+                  </Typography>
+                  <Chip label={`₹${couponBalance} left`} size="small" sx={{ height: 20, bgcolor: 'rgba(217,167,92,0.25)', color: '#f3d49c', fontSize: '0.68rem' }} />
+                </Stack>
+                <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.75)' }}>
                   Welcome Fee Discount · ₹{couponUsed} used
-                </div>
-              </div>
-            </div>
-            <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
-              <button
-                type="button"
-                className="btn btn-sm"
-                style={{ background: 'rgba(255,255,255,0.12)', color: '#fff', borderColor: 'rgba(255,255,255,0.24)' }}
+                </Typography>
+              </Box>
+            </Stack>
+            <Stack direction="row" spacing={1}>
+              <Button
+                size="small"
+                variant="outlined"
+                startIcon={copiedCode ? <CheckIcon /> : <ContentCopyIcon />}
+                sx={{ color: '#fff', borderColor: 'rgba(255,255,255,0.35)' }}
                 onClick={async () => {
                   try {
                     await navigator.clipboard.writeText(couponCode);
@@ -190,92 +238,88 @@ export default function ProfileView({
                   }
                 }}
               >
-                {copiedCode ? <Check size={13} /> : <Copy size={13} />}
                 {copiedCode ? 'Copied' : 'Copy'}
-              </button>
+              </Button>
               {onOpenCart && couponBalance > 0 && (
-                <button
-                  type="button"
-                  className="btn btn-brass btn-sm"
-                  onClick={onOpenCart}
-                >
-                  <ShoppingBag size={13} /> Use in Cart
-                </button>
+                <Button size="small" variant="contained" color="secondary" startIcon={<ShoppingBagOutlinedIcon />} onClick={onOpenCart}>
+                  Use in Cart
+                </Button>
               )}
-            </div>
-          </div>
-        </div>
+            </Stack>
+          </Paper>
+        </Paper>
 
-        <div className="panel">
-          <div className="panel-header">
-            <h3>Contact Details</h3>
-          </div>
-          <form onSubmit={handleSubmit} style={{ padding: 24 }}>
-            <div className="form-grid">
-              <div className="form-field full">
-                <label htmlFor="pf-name">Full Name</label>
-                <input
-                  id="pf-name"
-                  maxLength={120}
-                  value={form.displayName}
-                  onChange={(e) => setForm((p) => ({ ...p, displayName: e.target.value }))}
-                  required
-                />
-              </div>
-              <div className="form-field">
-                <label htmlFor="pf-email">Email Address</label>
-                <input id="pf-email" value={privateProfile?.email || user.email || ''} disabled style={{ background: 'var(--bg-subtle)', color: 'var(--ink-muted)' }} />
-              </div>
-              <div className="form-field">
-                <label htmlFor="pf-phone">Phone Number</label>
-                <input
-                  id="pf-phone"
-                  type="tel"
-                  inputMode="tel"
-                  autoComplete="tel"
-                  maxLength={30}
-                  value={form.phone}
-                  onChange={(e) => {
-                    setPhoneError('');
-                    setForm((p) => ({ ...p, phone: e.target.value }));
-                  }}
-                  placeholder="+91 98765 43210"
-                />
-                {phoneError && (
-                  <span style={{ fontSize: '0.76rem', color: 'var(--status-danger)', marginTop: 4, display: 'block' }}>
-                    {phoneError}
-                  </span>
-                )}
-              </div>
-              <div className="form-field full">
-                <label htmlFor="pf-addr">Residential / Campus Address</label>
-                <textarea
-                  id="pf-addr"
-                  maxLength={300}
-                  value={form.address}
-                  onChange={(e) => setForm((p) => ({ ...p, address: e.target.value }))}
-                  placeholder="Hostel / Department / Street Address"
-                />
-              </div>
-            </div>
-            <div style={{ marginTop: 18, display: 'flex', justifyContent: 'flex-end' }}>
-              <button type="submit" className="btn btn-primary" disabled={saving}>
-                <Save size={15} /> {saving ? 'Saving…' : 'Update Profile'}
-              </button>
-            </div>
-          </form>
-        </div>
-      </div>
+        <Paper variant="outlined" sx={{ p: 3 }}>
+          <Typography variant="h6" sx={{ mb: 2, fontFamily: "'Fraunces', Georgia, serif" }}>
+            Contact Details
+          </Typography>
+          <Divider sx={{ mb: 2.5 }} />
+          <Stack component="form" spacing={2} onSubmit={handleSubmit}>
+            <TextField
+              label="Full Name"
+              required
+              fullWidth
+              size="small"
+              value={form.displayName}
+              onChange={(e) => setForm((p) => ({ ...p, displayName: e.target.value }))}
+              slotProps={{ htmlInput: { maxLength: 120 } }}
+            />
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
+              <TextField
+                label="Email Address"
+                value={privateProfile?.email || user.email || ''}
+                disabled
+                fullWidth
+                size="small"
+              />
+              <TextField
+                label="Phone Number"
+                type="tel"
+                fullWidth
+                size="small"
+                value={form.phone}
+                error={Boolean(phoneError)}
+                helperText={phoneError}
+                placeholder="+91 98765 43210"
+                onChange={(e) => {
+                  setPhoneError('');
+                  setForm((p) => ({ ...p, phone: e.target.value }));
+                }}
+                slotProps={{ htmlInput: { maxLength: 30, inputMode: 'tel', autoComplete: 'tel' } }}
+              />
+            </Box>
+            <TextField
+              label="Residential / Campus Address"
+              multiline
+              rows={3}
+              fullWidth
+              size="small"
+              value={form.address}
+              onChange={(e) => setForm((p) => ({ ...p, address: e.target.value }))}
+              placeholder="Hostel / Department / Street Address"
+              slotProps={{ htmlInput: { maxLength: 300 } }}
+            />
+            <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <Button type="submit" variant="contained" startIcon={<SaveOutlinedIcon />} disabled={saving}>
+                {saving ? 'Saving…' : 'Update Profile'}
+              </Button>
+            </Box>
+          </Stack>
+        </Paper>
+      </Box>
 
       {user?.authMode === 'password' && (
-        <div className="panel" style={{ marginTop: 22 }}>
-          <div className="panel-header">
-            <h3 style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <Lock size={16} color="#1e4d3b" /> Change Password
-            </h3>
-          </div>
-          <form
-            style={{ padding: 24 }}
+        <Paper variant="outlined" sx={{ p: 3 }}>
+          <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 2 }}>
+            <LockOutlinedIcon color="primary" fontSize="small" />
+            <Typography variant="h6" sx={{ fontFamily: "'Fraunces', Georgia, serif" }}>
+              Change Password
+            </Typography>
+          </Stack>
+          <Divider sx={{ mb: 2.5 }} />
+          <Stack
+            component="form"
+            spacing={2}
             onSubmit={async (e) => {
               e.preventDefault();
               if (!pwdForm.currentPassword || pwdForm.newPassword.length < 8) {
@@ -295,40 +339,37 @@ export default function ProfileView({
               }
             }}
           >
-            <div className="form-grid">
-              <div className="form-field">
-                <label htmlFor="pf-curr-pw">Current Password</label>
-                <input
-                  id="pf-curr-pw"
-                  type="password"
-                  autoComplete="current-password"
-                  value={pwdForm.currentPassword}
-                  onChange={(e) => setPwdForm((p) => ({ ...p, currentPassword: e.target.value }))}
-                  required
-                />
-              </div>
-              <div className="form-field">
-                <label htmlFor="pf-new-pw">New Password (min 8 chars)</label>
-                <input
-                  id="pf-new-pw"
-                  type="password"
-                  autoComplete="new-password"
-                  minLength={8}
-                  maxLength={128}
-                  value={pwdForm.newPassword}
-                  onChange={(e) => setPwdForm((p) => ({ ...p, newPassword: e.target.value }))}
-                  required
-                />
-              </div>
-            </div>
-            <div style={{ marginTop: 16, display: 'flex', justifyContent: 'flex-end' }}>
-              <button type="submit" className="btn btn-secondary" disabled={pwdSaving}>
-                <Lock size={14} /> {pwdSaving ? 'Updating…' : 'Update Password'}
-              </button>
-            </div>
-          </form>
-        </div>
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
+              <TextField
+                label="Current Password"
+                type="password"
+                autoComplete="current-password"
+                required
+                fullWidth
+                size="small"
+                value={pwdForm.currentPassword}
+                onChange={(e) => setPwdForm((p) => ({ ...p, currentPassword: e.target.value }))}
+              />
+              <TextField
+                label="New Password (min 8 chars)"
+                type="password"
+                autoComplete="new-password"
+                required
+                fullWidth
+                size="small"
+                value={pwdForm.newPassword}
+                onChange={(e) => setPwdForm((p) => ({ ...p, newPassword: e.target.value }))}
+                slotProps={{ htmlInput: { minLength: 8, maxLength: 128 } }}
+              />
+            </Box>
+            <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <Button type="submit" variant="outlined" startIcon={<LockOutlinedIcon />} disabled={pwdSaving}>
+                {pwdSaving ? 'Updating…' : 'Update Password'}
+              </Button>
+            </Box>
+          </Stack>
+        </Paper>
       )}
-    </div>
+    </Stack>
   );
 }

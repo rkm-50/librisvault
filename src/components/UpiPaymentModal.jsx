@@ -1,16 +1,27 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import QRCode from 'qrcode';
 import {
-  X,
-  Copy,
-  Check,
-  Smartphone,
-  ShieldCheck,
-  AlertCircle,
-  IndianRupee,
-  CreditCard,
-  Tag,
-} from 'lucide-react';
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  IconButton,
+  Button,
+  Typography,
+  Stack,
+  Paper,
+  Alert,
+  TextField,
+  Divider,
+  Box,
+} from '@mui/material';
+import CloseIcon from '@mui/icons-material/Close';
+import ContentCopyIcon from '@mui/icons-material/ContentCopy';
+import CheckIcon from '@mui/icons-material/Check';
+import SmartphoneIcon from '@mui/icons-material/Smartphone';
+import VerifiedUserOutlinedIcon from '@mui/icons-material/VerifiedUserOutlined';
+import CurrencyRupeeIcon from '@mui/icons-material/CurrencyRupee';
+import CreditCardIcon from '@mui/icons-material/CreditCard';
+import LocalOfferOutlinedIcon from '@mui/icons-material/LocalOfferOutlined';
 import { api } from '../lib/api';
 
 function loadRazorpaySdk() {
@@ -49,21 +60,9 @@ export default function UpiPaymentModal({ loan, settings, coupon, onClose, onSub
   const couponApplicable = couponBalance > 0 && amount > 0 ? Math.min(amount, couponBalance) : 0;
 
   const upiUri = useMemo(() => {
-    const cleanPayee = String(payeeName || 'LibrisVault')
-      .replace(/[^a-zA-Z0-9 ]/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim()
-      .slice(0, 25) || 'LibrisVault';
-    const cleanNote = `LibrisVault ${String(loan?.id || '').replace(/[^a-zA-Z0-9]/g, '').slice(0, 12)}`
-      .trim()
-      .slice(0, 30);
-    return (
-      `upi://pay?pa=${encodeURIComponent(upiId)}` +
-      `&pn=${encodeURIComponent(cleanPayee)}` +
-      `&am=${amount.toFixed(2)}` +
-      `&cu=INR` +
-      `&tn=${encodeURIComponent(cleanNote)}`
-    );
+    const cleanPayee = String(payeeName || 'LibrisVault').replace(/[^a-zA-Z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 25) || 'LibrisVault';
+    const cleanNote = `LibrisVault ${String(loan?.id || '').replace(/[^a-zA-Z0-9]/g, '').slice(0, 12)}`.trim().slice(0, 30);
+    return `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(cleanPayee)}&am=${amount.toFixed(2)}&cu=INR&tn=${encodeURIComponent(cleanNote)}`;
   }, [upiId, payeeName, amount, loan?.id]);
 
   useEffect(() => {
@@ -74,15 +73,9 @@ export default function UpiPaymentModal({ loan, settings, coupon, onClose, onSub
       color: { dark: '#1a2420', light: '#ffffff' },
       errorCorrectionLevel: 'M',
     })
-      .then((url) => {
-        if (active) setQrDataUrl(url);
-      })
-      .catch(() => {
-        if (active) setQrDataUrl('');
-      });
-    return () => {
-      active = false;
-    };
+      .then((url) => { if (active) setQrDataUrl(url); })
+      .catch(() => { if (active) setQrDataUrl(''); });
+    return () => { active = false; };
   }, [upiUri]);
 
   if (!loan) return null;
@@ -128,9 +121,7 @@ export default function UpiPaymentModal({ loan, settings, coupon, onClose, onSub
             setError(verifyErr.message || 'Payment received, verification pending.');
           }
         },
-        modal: {
-          ondismiss: () => setRzpLoading(false),
-        },
+        modal: { ondismiss: () => setRzpLoading(false) },
       });
       rzp.on('payment.failed', (resp) => {
         setError(resp?.error?.description || 'Payment failed. You can retry or use UPI QR below.');
@@ -177,166 +168,150 @@ export default function UpiPaymentModal({ loan, settings, coupon, onClose, onSub
   }
 
   return (
-    <div className="overlay" role="dialog" aria-modal="true" aria-labelledby="upi-modal-title">
-      <div className="modal" style={{ maxWidth: 480 }}>
-        <div className="modal-header">
-          <div>
-            <h2 id="upi-modal-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <Smartphone size={20} color="#1e4d3b" /> Pay Fine
-            </h2>
-            <p className="table-secondary" style={{ marginTop: 2 }}>
-              {razorpayEnabled
-                ? 'Instant Razorpay Checkout or Direct UPI QR'
-                : 'PhonePe · Google Pay · Paytm · BHIM · Any UPI app'}
-            </p>
-          </div>
-          <button type="button" className="close-icon-btn" onClick={onClose} aria-label="Close payment modal">
-            <X size={20} />
-          </button>
-        </div>
+    <Dialog open onClose={onClose} maxWidth="xs" fullWidth>
+      <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', pb: 1 }}>
+        <Box>
+          <Stack direction="row" spacing={1} alignItems="center">
+            <SmartphoneIcon color="primary" fontSize="small" />
+            <Typography variant="h6" sx={{ fontFamily: "'Fraunces', Georgia, serif", fontWeight: 600 }}>
+              Pay Fine
+            </Typography>
+          </Stack>
+          <Typography variant="caption" color="text.secondary">
+            {razorpayEnabled ? 'Instant Razorpay Checkout or Direct UPI QR' : 'PhonePe · Google Pay · Paytm · BHIM'}
+          </Typography>
+        </Box>
+        <IconButton onClick={onClose} size="small" aria-label="Close payment modal">
+          <CloseIcon />
+        </IconButton>
+      </DialogTitle>
 
-        <div className="modal-body">
+      <DialogContent dividers>
+        <Stack spacing={2}>
           {isDemoUpi && !razorpayEnabled && (
-            <div className="inline-banner" style={{ marginBottom: 14, background: '#fff8e6', color: '#8a5a00', borderColor: 'rgba(180,123,43,0.35)' }}>
-              <span style={{ display: 'flex', gap: 6, alignItems: 'flex-start' }}>
-                <AlertCircle size={15} style={{ flexShrink: 0, marginTop: 2 }} />
-                <span>
-                  <strong>Demo UPI ID ({upiId}) active:</strong> UPI apps will decline placeholder IDs. Admin must set a real UPI ID in <strong>Overview &rarr; Library Settings</strong> (or connect Razorpay).
-                </span>
-              </span>
-            </div>
+            <Alert severity="warning">
+              <strong>Demo UPI ID ({upiId}) active:</strong> Admin must set a real UPI ID in Library Settings or connect Razorpay.
+            </Alert>
           )}
 
-          <div className="upi-amount-card">
-            <div>
-              <div className="meta-item-label">Payable Due</div>
-              <div className="upi-book-name">{loan.bookTitle}</div>
-            </div>
-            <div className="upi-amount">
-              <IndianRupee size={22} />
-              {amount.toFixed(0)}
-            </div>
-          </div>
+          <Paper variant="outlined" sx={{ p: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center', bgcolor: 'action.hover' }}>
+            <Box>
+              <Typography variant="caption" color="text.secondary" sx={{ textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                Payable Due
+              </Typography>
+              <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>{loan.bookTitle}</Typography>
+            </Box>
+            <Stack direction="row" alignItems="center">
+              <CurrencyRupeeIcon color="primary" />
+              <Typography variant="h4" color="primary" sx={{ fontWeight: 700 }}>{amount.toFixed(0)}</Typography>
+            </Stack>
+          </Paper>
 
           {couponApplicable > 0 && (
-            <div className="cart-coupon-card" style={{ marginBottom: 14 }}>
-              <div className="cart-coupon-top">
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <Tag size={15} color="#b47b2b" />
-                  <div>
-                    <div style={{ fontWeight: 700, fontSize: '0.86rem' }}>
-                      WELCOME10 (₹{couponBalance} left)
-                    </div>
-                    <div className="table-secondary" style={{ fontSize: '0.75rem' }}>
-                      {couponApplicable >= amount
-                        ? `Covers full ₹${amount} — pay ₹0 now!`
-                        : `Save ₹${couponApplicable} now, pay ₹${amount - couponApplicable} left via UPI`}
-                    </div>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  className="btn btn-brass btn-sm"
-                  disabled={couponLoading}
-                  onClick={handleApplyCoupon}
-                >
+            <Paper variant="outlined" sx={{ p: 1.5, bgcolor: 'rgba(180,123,43,0.08)', borderColor: 'secondary.light' }}>
+              <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1}>
+                <Stack direction="row" spacing={1} alignItems="center">
+                  <LocalOfferOutlinedIcon color="secondary" fontSize="small" />
+                  <Box>
+                    <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>WELCOME10 (₹{couponBalance} left)</Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      {couponApplicable >= amount ? `Covers full ₹${amount}!` : `Save ₹${couponApplicable} now`}
+                    </Typography>
+                  </Box>
+                </Stack>
+                <Button variant="contained" color="secondary" size="small" disabled={couponLoading} onClick={handleApplyCoupon}>
                   {couponLoading ? 'Applying…' : `Apply −₹${couponApplicable}`}
-                </button>
-              </div>
-            </div>
+                </Button>
+              </Stack>
+            </Paper>
           )}
 
           {razorpayEnabled && (
-            <div style={{ marginBottom: 16 }}>
-              <button
-                type="button"
-                className="btn btn-primary"
-                style={{ width: '100%', height: 44 }}
-                onClick={handleRazorpayPay}
-                disabled={rzpLoading}
-              >
-                <CreditCard size={16} />
+            <Box>
+              <Button variant="contained" fullWidth size="large" startIcon={<CreditCardIcon />} onClick={handleRazorpayPay} disabled={rzpLoading}>
                 {rzpLoading ? 'Opening Razorpay…' : `Pay ₹${amount.toFixed(0)} Instantly (Razorpay)`}
-              </button>
-              <div style={{ textAlign: 'center', fontSize: '0.75rem', color: 'var(--ink-muted)', marginTop: 6 }}>
-                Auto-verified via UPI, Card, or NetBanking — no UTR entry needed
-              </div>
-              <div style={{ borderTop: '1px solid var(--border-light)', margin: '14px 0 6px', textAlign: 'center' }}>
-                <span style={{ display: 'inline-block', transform: 'translateY(-10px)', background: 'var(--bg-surface)', padding: '0 10px', fontSize: '0.72rem', color: 'var(--ink-muted)', letterSpacing: '0.06em', textTransform: 'uppercase' }}>
-                  or pay via direct UPI QR
-                </span>
-              </div>
-            </div>
+              </Button>
+              <Typography variant="caption" color="text.secondary" align="center" sx={{ display: 'block', mt: 0.5 }}>
+                Auto-verified via UPI, Card, or NetBanking — no UTR needed
+              </Typography>
+              <Divider sx={{ my: 1.5 }}>
+                <Typography variant="caption" color="text.secondary">OR PAY VIA UPI QR</Typography>
+              </Divider>
+            </Box>
           )}
 
-          <div className="upi-qr-section">
-            <div className="upi-qr-box" style={isDemoUpi ? { opacity: 0.45, filter: 'grayscale(1)' } : undefined}>
+          <Stack alignItems="center" spacing={1.25}>
+            <Paper
+              variant="outlined"
+              sx={{
+                p: 1.5,
+                bgcolor: '#fff',
+                opacity: isDemoUpi ? 0.45 : 1,
+                filter: isDemoUpi ? 'grayscale(1)' : 'none',
+              }}
+            >
               {qrDataUrl ? (
-                <img src={qrDataUrl} alt={`UPI QR Code for ${upiId}`} width={196} height={196} />
+                <img src={qrDataUrl} alt={`UPI QR Code for ${upiId}`} width={180} height={180} style={{ display: 'block' }} />
               ) : (
-                <div className="upi-qr-loading">Generating QR…</div>
+                <Box sx={{ width: 180, height: 180, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <Typography variant="caption" color="text.secondary">Generating QR…</Typography>
+                </Box>
               )}
-            </div>
-            <div className="upi-id-row">
-              <span className="mono">{upiId}</span>
-              <button type="button" className="btn btn-secondary btn-sm" onClick={handleCopy} disabled={isDemoUpi}>
-                {copied ? <Check size={14} color="#1e6047" /> : <Copy size={14} />}
-                {copied ? 'Copied' : 'Copy'}
-              </button>
-            </div>
-            {isDemoUpi ? (
-              <div className="btn btn-secondary" style={{ width: '100%', opacity: 0.7, cursor: 'not-allowed', justifyContent: 'center' }}>
-                <Smartphone size={16} /> Set Real UPI ID in Admin Settings to Pay
-              </div>
-            ) : (
-              <>
-                <a href={upiUri} className="btn btn-brass" style={{ width: '100%', textDecoration: 'none' }}>
-                  <Smartphone size={16} /> Open UPI App to Pay ₹{amount.toFixed(0)}
-                </a>
-                <p className="table-secondary" style={{ margin: '6px 0 0', textAlign: 'center', fontSize: '0.75rem', lineHeight: 1.4 }}>
-                  If PhonePe blocks web UPI links for security, tap <strong>Copy</strong> above, pay ₹{amount.toFixed(0)} via <strong>To Bank / UPI ID</strong> inside PhonePe, and enter the 12-digit UTR below.
-                </p>
-              </>
-            )}
-          </div>
+            </Paper>
 
-          <form onSubmit={handleSubmit} className="upi-utr-form">
-            <div className="upi-step-label">
-              <ShieldCheck size={15} color="#1e4d3b" />
-              After paying via QR, enter your UTR / Transaction Reference ID:
-            </div>
-            {error && (
-              <div className="inline-banner" role="alert" style={{ background: '#fbeaea', color: '#9b2c2c', borderColor: 'rgba(155,44,44,0.25)', marginBottom: 8 }}>
-                {error}
-              </div>
+            <Stack direction="row" spacing={1} alignItems="center">
+              <Typography variant="body2" sx={{ fontFamily: "'JetBrains Mono', monospace", fontWeight: 600 }}>
+                {upiId}
+              </Typography>
+              <Button
+                variant="outlined"
+                size="small"
+                startIcon={copied ? <CheckIcon color="success" /> : <ContentCopyIcon />}
+                onClick={handleCopy}
+                disabled={isDemoUpi}
+              >
+                {copied ? 'Copied' : 'Copy'}
+              </Button>
+            </Stack>
+
+            {!isDemoUpi && (
+              <Button component="a" href={upiUri} variant="contained" color="secondary" fullWidth startIcon={<SmartphoneIcon />}>
+                Open UPI App to Pay ₹{amount.toFixed(0)}
+              </Button>
             )}
-            <div style={{ display: 'flex', gap: 8 }}>
-              <input
+          </Stack>
+
+          <Divider />
+
+          <Stack component="form" spacing={1.25} onSubmit={handleSubmit}>
+            <Stack direction="row" spacing={0.75} alignItems="center">
+              <VerifiedUserOutlinedIcon color="primary" fontSize="small" />
+              <Typography variant="caption" sx={{ fontWeight: 600 }}>
+                After paying via QR, enter your UTR / Reference ID:
+              </Typography>
+            </Stack>
+            {error && <Alert severity="error">{error}</Alert>}
+            <Stack direction="row" spacing={1}>
+              <TextField
                 id="upi-utr-input"
-                className="mono"
-                maxLength={35}
+                size="small"
+                fullWidth
+                placeholder="e.g., 435612345678"
                 value={utrRef}
                 onChange={(e) => setUtrRef(e.target.value)}
-                placeholder="e.g., 435612345678"
                 required
-                style={{
-                  flex: 1,
-                  height: 40,
-                  padding: '0 12px',
-                  borderRadius: 10,
-                  border: '1px solid var(--border-medium)',
-                }}
+                slotProps={{ htmlInput: { maxLength: 35, style: { fontFamily: "'JetBrains Mono', monospace" } } }}
               />
-              <button type="submit" className="btn btn-primary" disabled={submitting}>
-                {submitting ? 'Submitting…' : 'Submit Ref'}
-              </button>
-            </div>
-            <p className="table-secondary" style={{ marginTop: 6 }}>
-              Your receipt is recorded immediately as <strong>Pending Verification</strong> and cleared once confirmed by the librarian.
-            </p>
-          </form>
-        </div>
-      </div>
-    </div>
+              <Button type="submit" variant="contained" disabled={submitting} sx={{ whiteSpace: 'nowrap' }}>
+                {submitting ? '…' : 'Submit Ref'}
+              </Button>
+            </Stack>
+            <Typography variant="caption" color="text.secondary">
+              Recorded immediately as <strong>Pending Verification</strong> and cleared by the librarian.
+            </Typography>
+          </Stack>
+        </Stack>
+      </DialogContent>
+    </Dialog>
   );
 }

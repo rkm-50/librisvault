@@ -1,39 +1,52 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Users,
-  BookMarked,
-  AlertTriangle,
-  IndianRupee,
-  Clock,
-  Activity,
-  RefreshCw,
-  CheckCircle2,
-  XCircle,
-  Settings,
-  Save,
-  Smartphone,
-  Download,
-  Upload,
-  BarChart3,
-  MessageCircle,
-  Mail,
-  Copy,
-  Database,
-  Printer,
-  Sparkles,
-} from 'lucide-react';
+  Box,
+  Paper,
+  Typography,
+  Button,
+  Chip,
+  Stack,
+  TextField,
+  MenuItem,
+  Table,
+  TableContainer,
+  TableHead,
+  TableRow,
+  TableCell,
+  TableBody,
+  Avatar,
+  Alert,
+  LinearProgress,
+  Divider,
+} from '@mui/material';
+import BookmarksOutlinedIcon from '@mui/icons-material/BookmarksOutlined';
+import WarningAmberIcon from '@mui/icons-material/WarningAmber';
+import CurrencyRupeeIcon from '@mui/icons-material/CurrencyRupee';
+import AccessTimeIcon from '@mui/icons-material/AccessTime';
+import HistoryIcon from '@mui/icons-material/History';
+import RefreshIcon from '@mui/icons-material/Refresh';
+import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutlined';
+import CancelOutlinedIcon from '@mui/icons-material/CancelOutlined';
+import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
+import SaveOutlinedIcon from '@mui/icons-material/SaveOutlined';
+import SmartphoneIcon from '@mui/icons-material/Smartphone';
+import DownloadIcon from '@mui/icons-material/Download';
+import UploadFileIcon from '@mui/icons-material/UploadFile';
+import BarChartIcon from '@mui/icons-material/BarChart';
+import ChatOutlinedIcon from '@mui/icons-material/ChatOutlined';
+import MailOutlineIcon from '@mui/icons-material/MailOutlined';
+import ContentCopyIcon from '@mui/icons-material/ContentCopy';
+import StorageIcon from '@mui/icons-material/Storage';
+import PrintOutlinedIcon from '@mui/icons-material/PrintOutlined';
+import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
+import AddIcon from '@mui/icons-material/Add';
 import { api } from '../lib/api';
 
 function formatDateTime(iso) {
   if (!iso) return '—';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '—';
-  return d.toLocaleString('en-IN', {
-    day: '2-digit',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  return d.toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
 }
 
 function downloadCsv(filename, rows) {
@@ -44,10 +57,7 @@ function downloadCsv(filename, rows) {
     const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
     return `"${safe.replace(/"/g, '""')}"`;
   };
-  const csv = [
-    headers.join(','),
-    ...rows.map((r) => headers.map((h) => esc(r[h])).join(',')),
-  ].join('\n');
+  const csv = [headers.join(','), ...rows.map((r) => headers.map((h) => esc(r[h])).join(','))].join('\n');
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -110,16 +120,21 @@ export default function AdminDeskView({
   const [backupBusy, setBackupBusy] = useState(false);
   const [snapshotBusy, setSnapshotBusy] = useState(false);
   const [creatingLib, setCreatingLib] = useState(false);
-  const [newLib, setNewLib] = useState({
-    name: '',
-    code: '',
-    institutionType: 'College',
-    upiId: '',
-    libraryAddress: '',
-  });
+  const [newLib, setNewLib] = useState({ name: '', code: '', institutionType: 'College', upiId: '', libraryAddress: '' });
   const [copiedLoanId, setCopiedLoanId] = useState(null);
   const [inquiries, setInquiries] = useState([]);
   const [inquiriesLoading, setInquiriesLoading] = useState(false);
+  const [settingsForm, setSettingsForm] = useState({
+    upiId: 'librisvault@upi',
+    payeeName: 'LibrisVault Library',
+    finePerDay: '10',
+    loanDurationDays: '14',
+    maxActiveLoans: '5',
+    supportEmail: '',
+    supportPhone: '',
+    libraryAddress: '',
+    gstin: '',
+  });
 
   async function refreshInquiries() {
     if (!isSuperAdmin) return;
@@ -135,22 +150,24 @@ export default function AdminDeskView({
   }
 
   useEffect(() => {
-    if (isSuperAdmin) {
-      refreshInquiries();
-    }
+    if (isSuperAdmin) refreshInquiries();
   }, [isSuperAdmin]);
 
-  const [settingsForm, setSettingsForm] = useState({
-    upiId: 'librisvault@upi',
-    payeeName: 'LibrisVault Library',
-    finePerDay: '10',
-    loanDurationDays: '14',
-    maxActiveLoans: '5',
-    supportEmail: '',
-    supportPhone: '',
-    libraryAddress: '',
-    gstin: '',
-  });
+  useEffect(() => {
+    if (overview?.settings) {
+      setSettingsForm({
+        upiId: overview.settings.upiId || 'librisvault@upi',
+        payeeName: overview.settings.payeeName || 'LibrisVault Library',
+        finePerDay: String(overview.settings.finePerDay || 10),
+        loanDurationDays: String(overview.settings.loanDurationDays || 14),
+        maxActiveLoans: String(overview.settings.maxActiveLoans || 5),
+        supportEmail: overview.settings.supportEmail || '',
+        supportPhone: overview.settings.supportPhone || '',
+        libraryAddress: overview.settings.libraryAddress || '',
+        gstin: overview.settings.gstin || '',
+      });
+    }
+  }, [overview?.settings]);
 
   async function handleRoleToggle(m) {
     const nextRole = m.role === 'librarian' ? 'student' : 'librarian';
@@ -225,62 +242,6 @@ export default function AdminDeskView({
     }
   }
 
-  useEffect(() => {
-    if (overview?.settings) {
-      setSettingsForm({
-        upiId: overview.settings.upiId || 'librisvault@upi',
-        payeeName: overview.settings.payeeName || 'LibrisVault Library',
-        finePerDay: String(overview.settings.finePerDay || 10),
-        loanDurationDays: String(overview.settings.loanDurationDays || 14),
-        maxActiveLoans: String(overview.settings.maxActiveLoans || 5),
-        supportEmail: overview.settings.supportEmail || '',
-        supportPhone: overview.settings.supportPhone || '',
-        libraryAddress: overview.settings.libraryAddress || '',
-        gstin: overview.settings.gstin || '',
-      });
-    }
-  }, [overview?.settings]);
-
-  const metrics = overview?.metrics || {
-    totalTitles: 0,
-    totalCopies: 0,
-    availableCopies: 0,
-    activeLoans: 0,
-    overdueLoans: 0,
-    activeHolds: 0,
-    totalMembers: 0,
-    unpaidFines: 0,
-    collectedFines: 0,
-    pendingPaymentsCount: 0,
-  };
-
-  const analytics = overview?.analytics || {
-    categoryBreakdown: [],
-    topBooks: [],
-    loanBreakdown: { issued: 0, overdue: 0, returned: 0 },
-  };
-
-  const maxCatCopies = Math.max(1, ...analytics.categoryBreakdown.map((c) => c.copies));
-  const maxBorrowed = Math.max(1, ...analytics.topBooks.map((b) => b.borrowedCount));
-
-  const payments = overview?.payments || [];
-  const pendingPayments = payments.filter((p) => p.status === 'pending_verification');
-
-  const members = (overview?.members || []).filter((m) => {
-    if (memberFilter === 'active' && Number(m.activeLoansCount || 0) <= 0) return false;
-    if (memberFilter === 'withPhone' && !m.phone) return false;
-    const q = memberSearch.trim().toLowerCase();
-    if (!q) return true;
-    return (
-      (m.displayName || '').toLowerCase().includes(q) ||
-      (m.email || '').toLowerCase().includes(q) ||
-      (m.phone || '').toLowerCase().includes(q) ||
-      (m.membershipCode || '').toLowerCase().includes(q)
-    );
-  });
-
-  const logs = overview?.recentLogs || [];
-
   async function handleVerify(paymentId, decision) {
     setBusyPayId(paymentId);
     try {
@@ -325,229 +286,180 @@ export default function AdminDeskView({
     setTimeout(cleanup, 1500);
   }
 
+  const metrics = overview?.metrics || {
+    totalTitles: 0, totalCopies: 0, availableCopies: 0, activeLoans: 0, overdueLoans: 0,
+    activeHolds: 0, totalMembers: 0, unpaidFines: 0, collectedFines: 0, pendingPaymentsCount: 0,
+  };
+  const analytics = overview?.analytics || { categoryBreakdown: [], topBooks: [] };
+  const maxCatCopies = Math.max(1, ...analytics.categoryBreakdown.map((c) => c.copies));
+  const maxBorrowed = Math.max(1, ...analytics.topBooks.map((b) => b.borrowedCount));
+  const payments = overview?.payments || [];
+  const pendingPayments = payments.filter((p) => p.status === 'pending_verification');
+  const members = (overview?.members || []).filter((m) => {
+    if (memberFilter === 'active' && Number(m.activeLoansCount || 0) <= 0) return false;
+    if (memberFilter === 'withPhone' && !m.phone) return false;
+    const q = memberSearch.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      (m.displayName || '').toLowerCase().includes(q) ||
+      (m.email || '').toLowerCase().includes(q) ||
+      (m.phone || '').toLowerCase().includes(q) ||
+      (m.membershipCode || '').toLowerCase().includes(q)
+    );
+  });
+  const logs = overview?.recentLogs || [];
+
+  const kpis = [
+    { label: 'Catalog Stock', value: `${metrics.availableCopies}/${metrics.totalCopies}`, note: `${metrics.totalTitles} unique titles`, icon: <BookmarksOutlinedIcon color="primary" fontSize="small" /> },
+    { label: 'Active Loans', value: metrics.activeLoans, note: `${metrics.activeHolds} holds waiting`, icon: <AccessTimeIcon color="info" fontSize="small" /> },
+    { label: 'Overdue Returns', value: metrics.overdueLoans, note: 'Flagged for follow-up', icon: <WarningAmberIcon color="error" fontSize="small" />, danger: metrics.overdueLoans > 0 },
+    { label: 'UPI Verifications', value: pendingPayments.length, note: 'Pending review', icon: <SmartphoneIcon color="secondary" fontSize="small" /> },
+    { label: 'Dues & Coupons', value: `₹${metrics.unpaidFines}`, note: `₹${metrics.collectedFines} collected · ${metrics.couponsIssued || 0} WELCOME10`, icon: <CurrencyRupeeIcon color="success" fontSize="small" /> },
+  ];
+
   return (
-    <div className="admin-print-area">
-      <div className="page-header">
-        <div>
-          <h1>Librarian Overview &amp; Analytics</h1>
-          <p className="page-subtitle">
+    <Stack spacing={3} className="admin-print-area">
+      <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} spacing={2}>
+        <Box>
+          <Typography variant="h4" sx={{ fontSize: { xs: '1.5rem', md: '1.85rem' } }}>
+            Librarian Overview &amp; Analytics
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
             Collection charts, CSV import/export, UPI verification queue, members, and policy settings.
-          </p>
-        </div>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <button type="button" className="btn btn-secondary btn-sm" onClick={onRefresh} disabled={loading}>
-            <RefreshCw size={14} /> Refresh
-          </button>
-          <button type="button" className="btn btn-secondary btn-sm" onClick={onOpenCsvImport}>
-            <Upload size={14} /> Import CSV
-          </button>
-          <button type="button" className="btn btn-primary btn-sm" onClick={onOpenAddBook}>
-            + Add Book
-          </button>
-        </div>
-      </div>
+          </Typography>
+        </Box>
+        <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap className="no-print">
+          <Button variant="outlined" size="small" startIcon={<RefreshIcon />} onClick={onRefresh} disabled={loading}>Refresh</Button>
+          <Button variant="outlined" size="small" startIcon={<UploadFileIcon />} onClick={onOpenCsvImport}>Import CSV</Button>
+          <Button variant="contained" size="small" startIcon={<AddIcon />} onClick={onOpenAddBook}>Add Book</Button>
+        </Stack>
+      </Stack>
 
       {!overview?.settings?.upiConfigured && (
-        <div className="inline-banner" style={{ marginBottom: 18 }}>
-          <span>
-            <strong>Before going live:</strong> Set your real Receiver UPI ID (e.g., <span className="mono">library@okicici</span>) in Library &amp; Payment Settings below.
-          </span>
-          <a
-            href="#set-upi"
-            onClick={(e) => {
-              e.preventDefault();
-              document.getElementById('set-upi')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-              document.getElementById('set-upi')?.focus();
-            }}
-          >
-            Set UPI ID &rarr;
-          </a>
-        </div>
+        <Alert
+          severity="warning"
+          action={
+            <Button size="small" color="inherit" onClick={() => document.getElementById('set-upi')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}>
+              Set UPI ID
+            </Button>
+          }
+        >
+          <strong>Before going live:</strong> Set your real Receiver UPI ID (e.g., <code>library@okicici</code>) in Library &amp; Payment Settings below.
+        </Alert>
       )}
 
-      {/* KPI Metrics */}
-      <div className="metrics-grid">
-        <div className="metric-card">
-          <div className="metric-label">Catalog Stock <BookMarked size={16} color="#1e4d3b" /></div>
-          <div className="metric-value">{metrics.availableCopies}/{metrics.totalCopies}</div>
-          <div className="metric-note">{metrics.totalTitles} unique titles</div>
-        </div>
-        <div className="metric-card">
-          <div className="metric-label">Active Loans <Clock size={16} color="#284b70" /></div>
-          <div className="metric-value">{metrics.activeLoans}</div>
-          <div className="metric-note">{metrics.activeHolds} active holds waiting</div>
-        </div>
-        <div className="metric-card">
-          <div className="metric-label">Overdue Returns <AlertTriangle size={16} color="#9b2c2c" /></div>
-          <div className="metric-value" style={{ color: metrics.overdueLoans > 0 ? '#9b2c2c' : undefined }}>
-            {metrics.overdueLoans}
-          </div>
-          <div className="metric-note">Flagged for follow-up</div>
-        </div>
-        <div className="metric-card">
-          <div className="metric-label">UPI Verifications <Smartphone size={16} color="#b47b2b" /></div>
-          <div className="metric-value" style={{ color: pendingPayments.length > 0 ? '#9a6318' : undefined }}>
-            {pendingPayments.length}
-          </div>
-          <div className="metric-note">Pending review</div>
-        </div>
-        <div className="metric-card">
-          <div className="metric-label">Dues &amp; Coupons <IndianRupee size={16} color="#1e6047" /></div>
-          <div className="metric-value">₹{metrics.unpaidFines}</div>
-          <div className="metric-note">
-            ₹{metrics.collectedFines} collected · {metrics.couponsIssued || 0} WELCOME10 (₹{metrics.couponDiscountUsed || 0} used)
-          </div>
-        </div>
-      </div>
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', md: 'repeat(3, 1fr)', xl: 'repeat(5, 1fr)' }, gap: 2 }}>
+        {kpis.map((k) => (
+          <Paper key={k.label} variant="outlined" sx={{ p: 2 }}>
+            <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1 }}>
+              <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                {k.label}
+              </Typography>
+              {k.icon}
+            </Stack>
+            <Typography variant="h4" color={k.danger ? 'error' : 'text.primary'} sx={{ fontWeight: 700, fontSize: '1.6rem' }}>
+              {k.value}
+            </Typography>
+            <Typography variant="caption" color="text.secondary">{k.note}</Typography>
+          </Paper>
+        ))}
+      </Box>
 
-      {/* Visual Analytics Charts */}
-      <div className="analytics-grid">
-        <div className="panel" style={{ marginBottom: 0 }}>
-          <div className="panel-header">
-            <h3 style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <BarChart3 size={17} color="#1e4d3b" /> Copies by Category
-            </h3>
-          </div>
-          <div style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 2.5 }}>
+        <Paper variant="outlined" sx={{ p: 2.5 }}>
+          <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 2 }}>
+            <BarChartIcon color="primary" fontSize="small" />
+            <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>Copies by Category</Typography>
+          </Stack>
+          <Stack spacing={1.5}>
             {analytics.categoryBreakdown.length === 0 ? (
-              <p className="table-secondary">No catalog data yet.</p>
+              <Typography variant="body2" color="text.secondary">No catalog data yet.</Typography>
             ) : (
               analytics.categoryBreakdown.map((item) => (
-                <div key={item.category} className="chart-bar-row">
-                  <div className="chart-bar-label">
-                    <span>{item.category}</span>
-                    <strong>{item.copies}</strong>
-                  </div>
-                  <div className="chart-bar-track">
-                    <div
-                      className="chart-bar-fill"
-                      style={{ width: `${Math.round((item.copies / maxCatCopies) * 100)}%` }}
-                    />
-                  </div>
-                </div>
+                <Box key={item.category}>
+                  <Stack direction="row" justifyContent="space-between" sx={{ mb: 0.5 }}>
+                    <Typography variant="caption" sx={{ fontWeight: 600 }}>{item.category}</Typography>
+                    <Typography variant="caption" sx={{ fontWeight: 700 }}>{item.copies}</Typography>
+                  </Stack>
+                  <LinearProgress variant="determinate" value={Math.round((item.copies / maxCatCopies) * 100)} sx={{ height: 8, borderRadius: 4 }} />
+                </Box>
               ))
             )}
-          </div>
-        </div>
+          </Stack>
+        </Paper>
 
-        <div className="panel" style={{ marginBottom: 0 }}>
-          <div className="panel-header">
-            <h3 style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <BookMarked size={17} color="#b47b2b" /> Most Borrowed Titles
-            </h3>
-          </div>
-          <div style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <Paper variant="outlined" sx={{ p: 2.5 }}>
+          <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 2 }}>
+            <BookmarksOutlinedIcon color="secondary" fontSize="small" />
+            <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>Most Borrowed Titles</Typography>
+          </Stack>
+          <Stack spacing={1.5}>
             {analytics.topBooks.length === 0 ? (
-              <p className="table-secondary">No borrowing history yet.</p>
+              <Typography variant="body2" color="text.secondary">No borrowing history yet.</Typography>
             ) : (
               analytics.topBooks.map((item) => (
-                <div key={item.id} className="chart-bar-row">
-                  <div className="chart-bar-label">
-                    <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 220 }}>
-                      {item.title}
-                    </span>
-                    <strong>{item.borrowedCount}</strong>
-                  </div>
-                  <div className="chart-bar-track">
-                    <div
-                      className="chart-bar-fill brass"
-                      style={{ width: `${Math.round((item.borrowedCount / maxBorrowed) * 100)}%` }}
-                    />
-                  </div>
-                </div>
+                <Box key={item.id}>
+                  <Stack direction="row" justifyContent="space-between" sx={{ mb: 0.5 }}>
+                    <Typography variant="caption" noWrap sx={{ fontWeight: 600, maxWidth: 240 }}>{item.title}</Typography>
+                    <Typography variant="caption" sx={{ fontWeight: 700 }}>{item.borrowedCount}</Typography>
+                  </Stack>
+                  <LinearProgress color="secondary" variant="determinate" value={Math.round((item.borrowedCount / maxBorrowed) * 100)} sx={{ height: 8, borderRadius: 4 }} />
+                </Box>
               ))
             )}
-          </div>
-        </div>
-      </div>
+          </Stack>
+        </Paper>
+      </Box>
 
-      {/* Data Export Strip */}
-      <div className="panel" style={{ marginTop: 22, padding: '14px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
-        <div>
-          <strong style={{ fontSize: '0.92rem' }}>Export Reports (CSV)</strong>
-          <div className="table-secondary">Download instant spreadsheet backups for audits &amp; reporting.</div>
-        </div>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={() => downloadCsv('librisvault-books.csv', overview?.exportBooks || [])}
+      <Paper variant="outlined" sx={{ p: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1.5 }}>
+        <Box>
+          <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>Export Reports &amp; Backups</Typography>
+          <Typography variant="caption" color="text.secondary">Download CSV spreadsheets, print PDF audit reports, or export a secure JSON snapshot.</Typography>
+        </Box>
+        <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap className="no-print">
+          <Button size="small" variant="outlined" startIcon={<DownloadIcon />} onClick={() => downloadCsv('librisvault-books.csv', overview?.exportBooks || [])}>Books CSV</Button>
+          <Button size="small" variant="outlined" startIcon={<DownloadIcon />} onClick={() => downloadCsv('librisvault-loans.csv', overview?.exportLoans || [])}>Loans CSV</Button>
+          <Button size="small" variant="outlined" startIcon={<DownloadIcon />} onClick={() => downloadCsv('librisvault-members.csv', overview?.members || [])}>Members CSV</Button>
+          <Button
+            size="small"
+            variant="outlined"
+            startIcon={<DownloadIcon />}
+            onClick={() => downloadCsv('librisvault-defaulters.csv', (overview?.exportLoans || []).filter((l) => l.status === 'overdue' || (!l.finePaid && Number(l.fineAmount || 0) > 0)))}
           >
-            <Download size={14} /> Books CSV
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={() => downloadCsv('librisvault-loans.csv', overview?.exportLoans || [])}
-          >
-            <Download size={14} /> Loans CSV
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={() => downloadCsv('librisvault-members.csv', overview?.members || [])}
-          >
-            <Download size={14} /> Members CSV
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={() =>
-              downloadCsv(
-                'librisvault-defaulters.csv',
-                (overview?.exportLoans || []).filter(
-                  (l) => l.status === 'overdue' || (!l.finePaid && Number(l.fineAmount || 0) > 0)
-                )
-              )
-            }
-          >
-            <Download size={14} /> Defaulters CSV
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm no-print"
-            onClick={handlePrintAuditReport}
-          >
-            <Printer size={14} /> Print Audit Report (PDF)
-          </button>
-          <button
-            type="button"
-            className="btn btn-primary btn-sm"
-            disabled={backupBusy}
-            onClick={handleDownloadBackup}
-          >
-            <Database size={14} /> {backupBusy ? 'Exporting…' : 'Full JSON Backup'}
-          </button>
-        </div>
-      </div>
+            Defaulters CSV
+          </Button>
+          <Button size="small" variant="outlined" startIcon={<PrintOutlinedIcon />} onClick={handlePrintAuditReport}>Print Audit Report (PDF)</Button>
+          <Button size="small" variant="contained" startIcon={<StorageIcon />} disabled={backupBusy} onClick={handleDownloadBackup}>
+            {backupBusy ? 'Exporting…' : 'Full JSON Backup'}
+          </Button>
+        </Stack>
+      </Paper>
 
-      {/* Due & Overdue Reminders (One-Click WhatsApp / Email) */}
-      <div className="panel">
-        <div className="panel-header">
-          <h3 style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <MessageCircle size={18} color="#1e6047" /> Due &amp; Overdue Reminders
-          </h3>
-          <span className={`badge ${(overview?.reminderLoans || []).length > 0 ? 'badge-warn' : 'badge-ok'}`}>
-            {(overview?.reminderLoans || []).length} to notify
-          </span>
-        </div>
+      <Paper variant="outlined">
+        <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ px: 2.5, py: 1.75, borderBottom: 1, borderColor: 'divider' }}>
+          <Stack direction="row" spacing={1} alignItems="center">
+            <ChatOutlinedIcon color="success" fontSize="small" />
+            <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>Due &amp; Overdue Reminders</Typography>
+          </Stack>
+          <Chip size="small" color={(overview?.reminderLoans || []).length > 0 ? 'warning' : 'success'} label={`${(overview?.reminderLoans || []).length} to notify`} />
+        </Stack>
         {(overview?.reminderLoans || []).length === 0 ? (
-          <div style={{ padding: 24, textAlign: 'center', color: 'var(--ink-muted)' }}>
+          <Typography variant="body2" color="text.secondary" sx={{ p: 3, textAlign: 'center' }}>
             All borrowed books are on schedule with no overdue fines pending.
-          </div>
+          </Typography>
         ) : (
-          <div className="table-scroll">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Member</th>
-                  <th>Book</th>
-                  <th>Due / Status</th>
-                  <th>Fine</th>
-                  <th style={{ textAlign: 'right' }}>Send Reminder</th>
-                </tr>
-              </thead>
-              <tbody>
+          <TableContainer>
+            <Table size="small">
+              <TableHead>
+                <TableRow>
+                  <TableCell>Member</TableCell>
+                  <TableCell>Book</TableCell>
+                  <TableCell>Due / Status</TableCell>
+                  <TableCell>Fine</TableCell>
+                  <TableCell align="right">Send Reminder</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
                 {(overview?.reminderLoans || []).map((loan) => {
                   const msg = buildReminderMessage(loan, overview?.settings?.payeeName);
                   const waDigits = normalizePhoneForWa(loan.borrowerPhone);
@@ -556,207 +468,139 @@ export default function AdminDeskView({
                     ? `mailto:${encodeURIComponent(loan.borrowerEmail)}?subject=${encodeURIComponent(`Library Reminder: ${loan.bookTitle}`)}&body=${encodeURIComponent(msg)}`
                     : '';
                   return (
-                    <tr key={loan.id}>
-                      <td>
-                        <div className="table-primary">{loan.borrowerName}</div>
-                        <div className="table-secondary">{loan.borrowerPhone || loan.borrowerEmail || 'No contact saved'}</div>
-                      </td>
-                      <td>{loan.bookTitle}</td>
-                      <td>
-                        <span className={`badge ${loan.status === 'overdue' ? 'badge-danger' : 'badge-warn'}`}>
-                          {loan.status === 'overdue' ? 'Overdue' : !loan.finePaid && loan.fineAmount > 0 ? 'Unpaid Fine' : 'Due Soon'}
-                        </span>
-                        <div className="table-secondary" style={{ marginTop: 2 }}>{formatDueShort(loan.dueDate)}</div>
-                      </td>
-                      <td><strong>{loan.fineAmount > 0 ? `₹${loan.fineAmount}` : '—'}</strong></td>
-                      <td style={{ textAlign: 'right' }}>
-                        <div style={{ display: 'inline-flex', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-                          {waUrl && (
-                            <a
-                              href={waUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="btn btn-primary btn-sm"
-                              style={{ textDecoration: 'none' }}
-                            >
-                              <MessageCircle size={13} /> WhatsApp
-                            </a>
-                          )}
-                          {mailUrl && (
-                            <a
-                              href={mailUrl}
-                              className="btn btn-secondary btn-sm"
-                              style={{ textDecoration: 'none' }}
-                            >
-                              <Mail size={13} /> Email
-                            </a>
-                          )}
-                          <button
-                            type="button"
-                            className="btn btn-secondary btn-sm"
-                            onClick={() => handleCopyReminder(loan)}
-                          >
-                            <Copy size={13} /> {copiedLoanId === loan.id ? 'Copied' : 'Copy'}
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
+                    <TableRow key={loan.id} hover>
+                      <TableCell>
+                        <Typography variant="body2" sx={{ fontWeight: 600 }}>{loan.borrowerName}</Typography>
+                        <Typography variant="caption" color="text.secondary">{loan.borrowerPhone || loan.borrowerEmail || 'No contact saved'}</Typography>
+                      </TableCell>
+                      <TableCell>{loan.bookTitle}</TableCell>
+                      <TableCell>
+                        <Chip size="small" color={loan.status === 'overdue' ? 'error' : 'warning'} label={loan.status === 'overdue' ? 'Overdue' : !loan.finePaid && loan.fineAmount > 0 ? 'Unpaid Fine' : 'Due Soon'} />
+                        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.25 }}>{formatDueShort(loan.dueDate)}</Typography>
+                      </TableCell>
+                      <TableCell><strong>{loan.fineAmount > 0 ? `₹${loan.fineAmount}` : '—'}</strong></TableCell>
+                      <TableCell align="right">
+                        <Stack direction="row" spacing={0.75} justifyContent="flex-end" flexWrap="wrap" useFlexGap>
+                          {waUrl && <Button component="a" href={waUrl} target="_blank" rel="noopener noreferrer" size="small" variant="contained" startIcon={<ChatOutlinedIcon />}>WhatsApp</Button>}
+                          {mailUrl && <Button component="a" href={mailUrl} size="small" variant="outlined" startIcon={<MailOutlineIcon />}>Email</Button>}
+                          <Button size="small" variant="outlined" startIcon={<ContentCopyIcon />} onClick={() => handleCopyReminder(loan)}>
+                            {copiedLoanId === loan.id ? 'Copied' : 'Copy'}
+                          </Button>
+                        </Stack>
+                      </TableCell>
+                    </TableRow>
                   );
                 })}
-              </tbody>
-            </table>
-          </div>
+              </TableBody>
+            </Table>
+          </TableContainer>
         )}
-      </div>
+      </Paper>
 
-      {/* UPI Payments Verification Queue */}
-      <div className="panel">
-        <div className="panel-header">
-          <h3 style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Smartphone size={18} color="#b47b2b" /> UPI &amp; Fine Payments Queue
-          </h3>
-          <span className={`badge ${pendingPayments.length > 0 ? 'badge-warn' : 'badge-ok'}`}>
-            {pendingPayments.length} pending
-          </span>
-        </div>
+      <Paper variant="outlined">
+        <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ px: 2.5, py: 1.75, borderBottom: 1, borderColor: 'divider' }}>
+          <Stack direction="row" spacing={1} alignItems="center">
+            <SmartphoneIcon color="secondary" fontSize="small" />
+            <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>UPI &amp; Fine Payments Queue</Typography>
+          </Stack>
+          <Chip size="small" color={pendingPayments.length > 0 ? 'warning' : 'success'} label={`${pendingPayments.length} pending`} />
+        </Stack>
         {payments.length === 0 ? (
-          <div style={{ padding: 28, textAlign: 'center', color: 'var(--ink-muted)' }}>
-            No payment submissions yet. Members can pay overdue fines using the UPI QR modal.
-          </div>
+          <Typography variant="body2" color="text.secondary" sx={{ p: 3, textAlign: 'center' }}>
+            No payment submissions yet. Members can pay fines via Razorpay or UPI QR.
+          </Typography>
         ) : (
-          <div className="table-scroll">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Member</th>
-                  <th>Book</th>
-                  <th>Amount</th>
-                  <th>Method / UTR Ref</th>
-                  <th>Status</th>
-                  <th style={{ textAlign: 'right' }}>Verify</th>
-                </tr>
-              </thead>
-              <tbody>
+          <TableContainer>
+            <Table size="small">
+              <TableHead>
+                <TableRow>
+                  <TableCell>Member</TableCell>
+                  <TableCell>Book</TableCell>
+                  <TableCell>Amount</TableCell>
+                  <TableCell>Method / UTR Ref</TableCell>
+                  <TableCell>Status</TableCell>
+                  <TableCell align="right">Verify</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
                 {payments.map((p) => (
-                  <tr key={p.id}>
-                    <td>
-                      <div className="table-primary">{p.payerName}</div>
-                      <div className="table-secondary">{formatDateTime(p.createdAt)}</div>
-                    </td>
-                    <td>{p.bookTitle}</td>
-                    <td><strong>₹{p.amount}</strong></td>
-                    <td>
-                      <span className="badge badge-neutral" style={{ marginRight: 6 }}>
-                        {p.method.toUpperCase()}
-                      </span>
-                      <span className="mono" style={{ fontSize: '0.78rem' }}>{p.utrRef}</span>
-                    </td>
-                    <td>
-                      {p.status === 'verified' && <span className="badge badge-ok">Verified</span>}
-                      {p.status === 'pending_verification' && <span className="badge badge-warn">Pending</span>}
-                      {p.status === 'pending_gateway' && <span className="badge badge-neutral">Awaiting Gateway</span>}
-                      {p.status === 'rejected' && <span className="badge badge-danger">Rejected</span>}
-                    </td>
-                    <td style={{ textAlign: 'right' }}>
+                  <TableRow key={p.id} hover>
+                    <TableCell>
+                      <Typography variant="body2" sx={{ fontWeight: 600 }}>{p.payerName}</Typography>
+                      <Typography variant="caption" color="text.secondary">{formatDateTime(p.createdAt)}</Typography>
+                    </TableCell>
+                    <TableCell>{p.bookTitle}</TableCell>
+                    <TableCell><strong>₹{p.amount}</strong></TableCell>
+                    <TableCell>
+                      <Chip label={p.method.toUpperCase()} size="small" variant="outlined" sx={{ mr: 0.75 }} />
+                      <Typography component="span" variant="caption" sx={{ fontFamily: 'monospace' }}>{p.utrRef}</Typography>
+                    </TableCell>
+                    <TableCell>
+                      {p.status === 'verified' && <Chip size="small" color="success" label="Verified" />}
+                      {p.status === 'pending_verification' && <Chip size="small" color="warning" label="Pending" />}
+                      {p.status === 'pending_gateway' && <Chip size="small" label="Awaiting Gateway" />}
+                      {p.status === 'rejected' && <Chip size="small" color="error" label="Rejected" />}
+                    </TableCell>
+                    <TableCell align="right">
                       {p.status === 'pending_verification' ? (
-                        <div style={{ display: 'inline-flex', gap: 6 }}>
-                          <button type="button" className="btn btn-primary btn-sm" disabled={busyPayId === p.id} onClick={() => handleVerify(p.id, 'verify')}>
-                            <CheckCircle2 size={14} /> Approve
-                          </button>
-                          <button type="button" className="btn btn-danger btn-sm" disabled={busyPayId === p.id} onClick={() => handleVerify(p.id, 'reject')}>
-                            <XCircle size={14} /> Reject
-                          </button>
-                        </div>
+                        <Stack direction="row" spacing={0.75} justifyContent="flex-end">
+                          <Button size="small" variant="contained" startIcon={<CheckCircleOutlineIcon />} disabled={busyPayId === p.id} onClick={() => handleVerify(p.id, 'verify')}>Approve</Button>
+                          <Button size="small" variant="outlined" color="error" startIcon={<CancelOutlinedIcon />} disabled={busyPayId === p.id} onClick={() => handleVerify(p.id, 'reject')}>Reject</Button>
+                        </Stack>
                       ) : (
-                        <span className="table-secondary">{p.verifiedAt ? formatDateTime(p.verifiedAt) : '—'}</span>
+                        <Typography variant="caption" color="text.secondary">{p.verifiedAt ? formatDateTime(p.verifiedAt) : '—'}</Typography>
                       )}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </TableBody>
+            </Table>
+          </TableContainer>
         )}
-      </div>
+      </Paper>
 
-      {/* Library & UPI Settings */}
-      <div className="panel">
-        <div className="panel-header">
-          <h3 style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Settings size={18} color="#1e4d3b" /> Library &amp; Payment Settings
-          </h3>
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-            <span className={`badge ${overview?.settings?.razorpayEnabled ? 'badge-ok' : 'badge-neutral'}`}>
-              {overview?.settings?.razorpayEnabled ? 'Razorpay Live' : 'Razorpay Keys Pending'}
-            </span>
-            <span className={`badge ${overview?.settings?.upiConfigured ? 'badge-ok' : 'badge-warn'}`}>
-              {overview?.settings?.upiConfigured ? 'Live UPI Active' : 'Demo UPI ID'}
-            </span>
-          </div>
-        </div>
-        <form onSubmit={handleSettingsSubmit} style={{ padding: 22 }}>
-          <div className="form-grid">
-            <div className="form-field">
-              <label htmlFor="set-upi">Receiver UPI ID (VPA) *</label>
-              <input id="set-upi" className="mono" maxLength={100} value={settingsForm.upiId} onChange={(e) => setSettingsForm((s) => ({ ...s, upiId: e.target.value }))} placeholder="yourlibrary@okicici" required />
-            </div>
-            <div className="form-field">
-              <label htmlFor="set-payee">Payee Display Name *</label>
-              <input id="set-payee" maxLength={120} value={settingsForm.payeeName} onChange={(e) => setSettingsForm((s) => ({ ...s, payeeName: e.target.value }))} required />
-            </div>
-            <div className="form-field">
-              <label htmlFor="set-fine">Overdue Fine (₹ / day)</label>
-              <input id="set-fine" type="number" min={1} max={500} value={settingsForm.finePerDay} onChange={(e) => setSettingsForm((s) => ({ ...s, finePerDay: e.target.value }))} required />
-            </div>
-            <div className="form-field">
-              <label htmlFor="set-days">Standard Loan Term (days)</label>
-              <input id="set-days" type="number" min={1} max={90} value={settingsForm.loanDurationDays} onChange={(e) => setSettingsForm((s) => ({ ...s, loanDurationDays: e.target.value }))} required />
-            </div>
-            <div className="form-field">
-              <label htmlFor="set-max">Max Active Books per Member</label>
-              <input id="set-max" type="number" min={1} max={20} value={settingsForm.maxActiveLoans} onChange={(e) => setSettingsForm((s) => ({ ...s, maxActiveLoans: e.target.value }))} required />
-            </div>
-            <div className="form-field">
-              <label htmlFor="set-email">Support Email (Receipts &amp; Help)</label>
-              <input id="set-email" type="email" maxLength={160} value={settingsForm.supportEmail} onChange={(e) => setSettingsForm((s) => ({ ...s, supportEmail: e.target.value }))} placeholder="desk@yourlibrary.in" />
-            </div>
-            <div className="form-field">
-              <label htmlFor="set-phone">Support Phone</label>
-              <input id="set-phone" type="tel" maxLength={30} value={settingsForm.supportPhone} onChange={(e) => setSettingsForm((s) => ({ ...s, supportPhone: e.target.value }))} placeholder="+91 98765 43210" />
-            </div>
-            <div className="form-field">
-              <label htmlFor="set-gstin">GSTIN (Optional, for Receipts)</label>
-              <input id="set-gstin" className="mono" maxLength={15} value={settingsForm.gstin} onChange={(e) => setSettingsForm((s) => ({ ...s, gstin: e.target.value.toUpperCase() }))} placeholder="22AAAAA0000A1Z5" />
-            </div>
-            <div className="form-field full">
-              <label htmlFor="set-addr">Library Address (Printed on Receipts)</label>
-              <input id="set-addr" maxLength={240} value={settingsForm.libraryAddress} onChange={(e) => setSettingsForm((s) => ({ ...s, libraryAddress: e.target.value }))} placeholder="e.g., 2nd Floor, Knowledge Hub, MG Road, Jaipur" />
-            </div>
-          </div>
-          <div style={{ marginTop: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
-            <span className="table-secondary">Every UPI QR code, deep link, and printable receipt updates immediately.</span>
-            <button type="submit" className="btn btn-primary" disabled={savingSettings}>
-              <Save size={15} /> {savingSettings ? 'Saving…' : 'Save Settings'}
-            </button>
-          </div>
-        </form>
-      </div>
+      <Paper variant="outlined">
+        <Stack direction="row" justifyContent="space-between" alignItems="center" flexWrap="wrap" useFlexGap sx={{ px: 2.5, py: 1.75, borderBottom: 1, borderColor: 'divider' }}>
+          <Stack direction="row" spacing={1} alignItems="center">
+            <SettingsOutlinedIcon color="primary" fontSize="small" />
+            <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>Library &amp; Payment Settings</Typography>
+          </Stack>
+          <Stack direction="row" spacing={1}>
+            <Chip size="small" color={overview?.settings?.razorpayEnabled ? 'success' : 'default'} label={overview?.settings?.razorpayEnabled ? 'Razorpay Live' : 'Razorpay Keys Pending'} />
+            <Chip size="small" color={overview?.settings?.upiConfigured ? 'success' : 'warning'} label={overview?.settings?.upiConfigured ? 'Live UPI Active' : 'Demo UPI ID'} />
+          </Stack>
+        </Stack>
+        <Box component="form" onSubmit={handleSettingsSubmit} sx={{ p: 2.5 }}>
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
+            <TextField id="set-upi" label="Receiver UPI ID (VPA)" required size="small" fullWidth value={settingsForm.upiId} onChange={(e) => setSettingsForm((s) => ({ ...s, upiId: e.target.value }))} placeholder="yourlibrary@okicici" slotProps={{ htmlInput: { maxLength: 100, style: { fontFamily: 'monospace' } } }} />
+            <TextField id="set-payee" label="Payee Display Name" required size="small" fullWidth value={settingsForm.payeeName} onChange={(e) => setSettingsForm((s) => ({ ...s, payeeName: e.target.value }))} slotProps={{ htmlInput: { maxLength: 120 } }} />
+            <TextField id="set-fine" label="Overdue Fine (₹ / day)" type="number" required size="small" fullWidth value={settingsForm.finePerDay} onChange={(e) => setSettingsForm((s) => ({ ...s, finePerDay: e.target.value }))} slotProps={{ htmlInput: { min: 1, max: 500 } }} />
+            <TextField id="set-days" label="Standard Loan Term (days)" type="number" required size="small" fullWidth value={settingsForm.loanDurationDays} onChange={(e) => setSettingsForm((s) => ({ ...s, loanDurationDays: e.target.value }))} slotProps={{ htmlInput: { min: 1, max: 90 } }} />
+            <TextField id="set-max" label="Max Active Books per Member" type="number" required size="small" fullWidth value={settingsForm.maxActiveLoans} onChange={(e) => setSettingsForm((s) => ({ ...s, maxActiveLoans: e.target.value }))} slotProps={{ htmlInput: { min: 1, max: 20 } }} />
+            <TextField id="set-email" label="Support Email" type="email" size="small" fullWidth value={settingsForm.supportEmail} onChange={(e) => setSettingsForm((s) => ({ ...s, supportEmail: e.target.value }))} placeholder="desk@yourlibrary.in" />
+            <TextField id="set-phone" label="Support Phone" type="tel" size="small" fullWidth value={settingsForm.supportPhone} onChange={(e) => setSettingsForm((s) => ({ ...s, supportPhone: e.target.value }))} placeholder="+91 98765 43210" />
+            <TextField id="set-gstin" label="GSTIN (Optional)" size="small" fullWidth value={settingsForm.gstin} onChange={(e) => setSettingsForm((s) => ({ ...s, gstin: e.target.value.toUpperCase() }))} placeholder="22AAAAA0000A1Z5" slotProps={{ htmlInput: { maxLength: 15, style: { fontFamily: 'monospace' } } }} />
+            <TextField id="set-addr" label="Library Address (Printed on Receipts)" size="small" fullWidth sx={{ gridColumn: { sm: 'span 2' } }} value={settingsForm.libraryAddress} onChange={(e) => setSettingsForm((s) => ({ ...s, libraryAddress: e.target.value }))} placeholder="e.g., 2nd Floor, Knowledge Hub, MG Road, Jaipur" />
+          </Box>
+          <Stack direction="row" justifyContent="space-between" alignItems="center" flexWrap="wrap" useFlexGap sx={{ mt: 2 }}>
+            <Typography variant="caption" color="text.secondary">Every UPI QR code and printable receipt updates immediately.</Typography>
+            <Button type="submit" variant="contained" startIcon={<SaveOutlinedIcon />} disabled={savingSettings}>
+              {savingSettings ? 'Saving…' : 'Save Settings'}
+            </Button>
+          </Stack>
+        </Box>
+      </Paper>
 
-      {/* Members Directory */}
-      <div className="panel">
-        <div className="panel-header" style={{ gap: 10, flexWrap: 'wrap' }}>
-          <h3>Registered Members ({metrics.totalMembers})</h3>
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-            <label
-              className="btn btn-secondary btn-sm"
-              style={{ cursor: 'pointer', margin: 0 }}
-              title="Upload CSV with columns: name,email,phone,address,role"
-            >
-              <Upload size={14} /> Import Members CSV
+      <Paper variant="outlined">
+        <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} spacing={1.5} sx={{ px: 2.5, py: 1.75, borderBottom: 1, borderColor: 'divider' }}>
+          <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>Registered Members ({metrics.totalMembers})</Typography>
+          <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap alignItems="center">
+            <Button component="label" size="small" variant="outlined" startIcon={<UploadFileIcon />}>
+              Import Members CSV
               <input
                 type="file"
                 accept=".csv,text/csv"
-                style={{ display: 'none' }}
+                hidden
                 onChange={async (e) => {
                   const file = e.target.files?.[0];
                   e.target.value = '';
@@ -764,32 +608,21 @@ export default function AdminDeskView({
                   try {
                     const text = await file.text();
                     const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-                    if (lines.length < 2) {
-                      onNotify?.('CSV needs a header row and at least 1 member row.', 'error');
-                      return;
-                    }
+                    if (lines.length < 2) return onNotify?.('CSV needs a header row and at least 1 member row.', 'error');
                     const parseRow = (line) => {
-                      const out = [];
-                      let cur = '';
-                      let q = false;
+                      const out = []; let cur = ''; let q = false;
                       for (let i = 0; i < line.length; i += 1) {
                         const ch = line[i];
-                        if (ch === '"') {
-                          if (q && line[i + 1] === '"') { cur += '"'; i += 1; }
-                          else q = !q;
-                        } else if (ch === ',' && !q) {
-                          out.push(cur.trim());
-                          cur = '';
-                        } else cur += ch;
+                        if (ch === '"') { if (q && line[i + 1] === '"') { cur += '"'; i += 1; } else q = !q; }
+                        else if (ch === ',' && !q) { out.push(cur.trim()); cur = ''; }
+                        else cur += ch;
                       }
-                      out.push(cur.trim());
-                      return out;
+                      out.push(cur.trim()); return out;
                     };
                     const hdr = parseRow(lines[0]).map((h) => h.toLowerCase());
                     const rows = lines.slice(1, 101).map((line) => {
                       const cols = parseRow(line);
-                      const obj = {};
-                      hdr.forEach((h, idx) => { obj[h] = cols[idx] || ''; });
+                      const obj = {}; hdr.forEach((h, idx) => { obj[h] = cols[idx] || ''; });
                       return obj;
                     });
                     const res = await api.bulkImportMembers(rows);
@@ -800,291 +633,196 @@ export default function AdminDeskView({
                   }
                 }}
               />
-            </label>
-            <select
-              aria-label="Filter members"
-              className="select-input"
-              value={memberFilter}
-              onChange={(e) => setMemberFilter(e.target.value)}
-            >
-              <option value="all">All Members</option>
-              <option value="active">With Active Loans</option>
-              <option value="withPhone">With Phone Saved</option>
-            </select>
-            <input
-              type="search"
-              placeholder="Search name, email, phone, ID…"
-              value={memberSearch}
-              onChange={(e) => setMemberSearch(e.target.value)}
-              className="select-input"
-              style={{ minWidth: 220, borderRadius: 99 }}
-            />
-          </div>
-        </div>
-        <div className="table-scroll">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Member</th>
-                <th>Card ID</th>
-                <th>Role</th>
-                <th>Active Loans</th>
-                <th>Total Borrowed</th>
-                <th>Contact</th>
-              </tr>
-            </thead>
-            <tbody>
+            </Button>
+            <TextField select size="small" value={memberFilter} onChange={(e) => setMemberFilter(e.target.value)} sx={{ minWidth: 140 }}>
+              <MenuItem value="all">All Members</MenuItem>
+              <MenuItem value="active">Active Loans</MenuItem>
+              <MenuItem value="withPhone">With Phone</MenuItem>
+            </TextField>
+            <TextField size="small" placeholder="Search members…" value={memberSearch} onChange={(e) => setMemberSearch(e.target.value)} sx={{ minWidth: 190 }} />
+          </Stack>
+        </Stack>
+        <TableContainer>
+          <Table size="small">
+            <TableHead>
+              <TableRow>
+                <TableCell>Member</TableCell>
+                <TableCell>Card ID</TableCell>
+                <TableCell>Role</TableCell>
+                <TableCell>Active Loans</TableCell>
+                <TableCell>Borrowed</TableCell>
+                <TableCell>Contact</TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
               {members.length === 0 ? (
-                <tr>
-                  <td colSpan={6} style={{ textAlign: 'center', padding: 28, color: 'var(--ink-muted)' }}>
-                    No members match your search.
-                  </td>
-                </tr>
+                <TableRow><TableCell colSpan={6} align="center" sx={{ py: 4 }}>No members match your search.</TableCell></TableRow>
               ) : (
                 members.map((m) => (
-                  <tr key={m.uid}>
-                    <td>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                        {m.photoURL ? (
-                          <img className="user-avatar" src={m.photoURL} alt={m.displayName} />
-                        ) : (
-                          <div className="user-avatar">{(m.displayName || 'R')[0].toUpperCase()}</div>
-                        )}
-                        <div>
-                          <div className="table-primary">{m.displayName}</div>
-                          <div className="table-secondary">{m.email}</div>
-                        </div>
-                      </div>
-                    </td>
-                    <td><span className="cover-shelf">{m.membershipCode || '—'}</span></td>
-                    <td>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                        <span className={`badge ${m.role === 'admin' ? 'badge-warn' : m.role === 'librarian' ? 'badge-ok' : 'badge-neutral'}`}>
-                          {m.role === 'admin' ? 'Admin' : m.role === 'librarian' ? 'Librarian' : 'Student'}
-                        </span>
+                  <TableRow key={m.uid} hover>
+                    <TableCell>
+                      <Stack direction="row" spacing={1.25} alignItems="center">
+                        <Avatar src={m.photoURL || undefined} sx={{ width: 32, height: 32, bgcolor: 'primary.main', fontSize: '0.8rem' }}>
+                          {(m.displayName || 'R')[0].toUpperCase()}
+                        </Avatar>
+                        <Box>
+                          <Typography variant="body2" sx={{ fontWeight: 600 }}>{m.displayName}</Typography>
+                          <Typography variant="caption" color="text.secondary">{m.email}</Typography>
+                        </Box>
+                      </Stack>
+                    </TableCell>
+                    <TableCell><Chip size="small" variant="outlined" label={m.membershipCode || '—'} sx={{ fontFamily: 'monospace' }} /></TableCell>
+                    <TableCell>
+                      <Stack direction="row" spacing={0.75} alignItems="center">
+                        <Chip
+                          size="small"
+                          color={m.role === 'admin' ? 'warning' : m.role === 'librarian' ? 'success' : 'default'}
+                          label={m.role === 'admin' ? 'Admin' : m.role === 'librarian' ? 'Librarian' : 'Student'}
+                        />
                         {isSuperAdmin && m.role !== 'admin' && (
-                          <button
-                            type="button"
-                            className="btn btn-secondary btn-sm"
-                            style={{ height: 24, padding: '0 8px', fontSize: '0.72rem' }}
-                            disabled={roleBusyUid === m.uid}
-                            onClick={() => handleRoleToggle(m)}
-                          >
-                            {roleBusyUid === m.uid
-                              ? '…'
-                              : m.role === 'librarian'
-                                ? 'Set Student'
-                                : 'Make Librarian'}
-                          </button>
+                          <Button size="small" variant="outlined" sx={{ py: 0.15, px: 1, fontSize: '0.7rem' }} disabled={roleBusyUid === m.uid} onClick={() => handleRoleToggle(m)}>
+                            {roleBusyUid === m.uid ? '…' : m.role === 'librarian' ? 'Set Student' : 'Make Librarian'}
+                          </Button>
                         )}
-                      </div>
-                    </td>
-                    <td>{m.activeLoansCount} / {settingsForm.maxActiveLoans}</td>
-                    <td>{m.totalBorrowed}</td>
-                    <td><div className="table-secondary">{m.phone || 'No phone saved'}</div></td>
-                  </tr>
+                      </Stack>
+                    </TableCell>
+                    <TableCell>{m.activeLoansCount} / {settingsForm.maxActiveLoans}</TableCell>
+                    <TableCell>{m.totalBorrowed}</TableCell>
+                    <TableCell><Typography variant="caption" color="text.secondary">{m.phone || '—'}</Typography></TableCell>
+                  </TableRow>
                 ))
               )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* Multi-Library Tenancy (College & School Branches) */}
-      {isSuperAdmin && (
-        <div className="panel" style={{ marginBottom: 24 }}>
-          <div className="panel-header" style={{ flexWrap: 'wrap', gap: 8 }}>
-            <h3 style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <BookMarked size={18} color="#1e4d3b" /> Multi-Library Branches ({libraries.length || 1})
-            </h3>
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              disabled={snapshotBusy}
-              onClick={handleRecordSnapshot}
-            >
-              <CheckCircle2 size={14} /> {snapshotBusy ? 'Recording…' : 'Record Verified Backup Snapshot'}
-            </button>
-          </div>
-          <div style={{ padding: 22, display: 'grid', gap: 18 }}>
-            {libraries.length > 0 && (
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 12 }}>
-                {libraries.map((lib) => {
-                  const isCurrent = lib.id === activeLibraryId;
-                  return (
-                    <div
-                      key={lib.id}
-                      style={{
-                        border: isCurrent ? '1.5px solid var(--accent-forest)' : '1px solid var(--border-light)',
-                        borderRadius: 12,
-                        padding: 14,
-                        background: isCurrent ? 'var(--accent-forest-soft)' : 'var(--bg-canvas)',
-                      }}
-                    >
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                        <span className="cover-shelf">{lib.code}</span>
-                        <span className="badge badge-neutral">{lib.institutionType}</span>
-                      </div>
-                      <div style={{ fontWeight: 700, marginTop: 8 }}>{lib.name}</div>
-                      <div className="table-secondary" style={{ fontSize: '0.76rem', marginTop: 2 }}>
-                        UPI: <span className="mono">{lib.upiId}</span>
-                      </div>
-                      <div style={{ marginTop: 10 }}>
-                        <button
-                          type="button"
-                          className={`btn btn-sm ${isCurrent ? 'btn-primary' : 'btn-secondary'}`}
-                          disabled={isCurrent}
-                          onClick={() => onSwitchLibrary?.(lib.id)}
-                        >
-                          {isCurrent ? 'Active Branch' : 'Switch to Branch'}
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-
-            <form onSubmit={handleCreateLibrary} style={{ borderTop: '1px solid var(--border-light)', paddingTop: 16 }}>
-              <div style={{ fontWeight: 700, fontSize: '0.9rem', marginBottom: 10 }}>Add New College / School Library Branch</div>
-              <div className="form-grid">
-                <div className="form-field">
-                  <label htmlFor="lib-name">Library Name *</label>
-                  <input
-                    id="lib-name"
-                    maxLength={120}
-                    value={newLib.name}
-                    onChange={(e) => setNewLib((s) => ({ ...s, name: e.target.value }))}
-                    placeholder="e.g., St. Xavier College Library"
-                    required
-                  />
-                </div>
-                <div className="form-field">
-                  <label htmlFor="lib-code">Short Code *</label>
-                  <input
-                    id="lib-code"
-                    className="mono"
-                    maxLength={24}
-                    value={newLib.code}
-                    onChange={(e) => setNewLib((s) => ({ ...s, code: e.target.value.toUpperCase() }))}
-                    placeholder="e.g., SXC-01"
-                    required
-                  />
-                </div>
-                <div className="form-field">
-                  <label htmlFor="lib-type">Institution Type</label>
-                  <select
-                    id="lib-type"
-                    value={newLib.institutionType}
-                    onChange={(e) => setNewLib((s) => ({ ...s, institutionType: e.target.value }))}
-                  >
-                    <option value="College">College</option>
-                    <option value="School">School</option>
-                    <option value="University">University</option>
-                  </select>
-                </div>
-                <div className="form-field">
-                  <label htmlFor="lib-upi">Branch UPI ID</label>
-                  <input
-                    id="lib-upi"
-                    className="mono"
-                    maxLength={100}
-                    value={newLib.upiId}
-                    onChange={(e) => setNewLib((s) => ({ ...s, upiId: e.target.value }))}
-                    placeholder={settingsForm.upiId}
-                  />
-                </div>
-              </div>
-              <div style={{ marginTop: 12, display: 'flex', justifyContent: 'flex-end' }}>
-                <button type="submit" className="btn btn-primary btn-sm" disabled={creatingLib}>
-                  <Plus size={14} /> {creatingLib ? 'Creating…' : 'Create Library Branch'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+            </TableBody>
+          </Table>
+        </TableContainer>
+      </Paper>
 
       {isSuperAdmin && (
-        <div className="panel" style={{ marginBottom: 22 }}>
-          <div className="panel-header">
-            <h3 style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <Sparkles size={18} color="#1e4d3b" /> SaaS Pilot Inquiries ({inquiries.length})
-            </h3>
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={refreshInquiries}
-              disabled={inquiriesLoading}
-            >
-              <RefreshCw size={14} className={inquiriesLoading ? 'spin' : ''} /> Refresh
-            </button>
-          </div>
-          {inquiries.length === 0 ? (
-            <div style={{ padding: 22, textAlign: 'center', color: 'var(--ink-muted)' }}>
-              No institution pilot requests yet. Leads submitted on the Plans &amp; Pricing page appear here.
-            </div>
-          ) : (
-            <div className="table-wrap">
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th>Institution</th>
-                    <th>Contact</th>
-                    <th>Plan &amp; Size</th>
-                    <th>Notes</th>
-                    <th>Submitted</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {inquiries.map((inq) => (
-                    <tr key={inq.id}>
-                      <td>
-                        <div style={{ fontWeight: 600 }}>{inq.institutionName}</div>
-                        <div className="table-secondary mono">{inq.id}</div>
-                      </td>
-                      <td>
-                        <div>{inq.contactName}</div>
-                        <div className="table-secondary">{inq.email}{inq.phone ? ` · ${inq.phone}` : ''}</div>
-                      </td>
-                      <td>
-                        <span className="badge badge-neutral">{inq.plan || inq.planInterest || 'Free Trial'}</span>
-                        <div className="table-secondary">{inq.memberCount}</div>
-                      </td>
-                      <td style={{ maxWidth: 260, fontSize: '0.82rem' }}>{inq.notes || '—'}</td>
-                      <td className="table-secondary">{formatDateTime(inq.createdAt)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+        <Paper variant="outlined" sx={{ p: 2.5 }}>
+          <Stack direction="row" justifyContent="space-between" alignItems="center" flexWrap="wrap" useFlexGap sx={{ mb: 2 }}>
+            <Stack direction="row" spacing={1} alignItems="center">
+              <BookmarksOutlinedIcon color="primary" fontSize="small" />
+              <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>Multi-Library Branches ({libraries.length || 1})</Typography>
+            </Stack>
+            <Button size="small" variant="outlined" startIcon={<CheckCircleOutlineIcon />} disabled={snapshotBusy} onClick={handleRecordSnapshot}>
+              {snapshotBusy ? 'Recording…' : 'Record Verified Backup Snapshot'}
+            </Button>
+          </Stack>
+
+          {libraries.length > 0 && (
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: 1.5, mb: 2.5 }}>
+              {libraries.map((lib) => {
+                const isCurrent = lib.id === activeLibraryId;
+                return (
+                  <Paper key={lib.id} variant="outlined" sx={{ p: 1.75, borderColor: isCurrent ? 'primary.main' : 'divider', bgcolor: isCurrent ? 'action.hover' : undefined }}>
+                    <Stack direction="row" justifyContent="space-between" alignItems="center">
+                      <Chip size="small" variant="outlined" label={lib.code} sx={{ fontFamily: 'monospace' }} />
+                      <Chip size="small" label={lib.institutionType} />
+                    </Stack>
+                    <Typography variant="subtitle2" sx={{ fontWeight: 700, mt: 1 }}>{lib.name}</Typography>
+                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>UPI: {lib.upiId}</Typography>
+                    <Button size="small" variant={isCurrent ? 'contained' : 'outlined'} disabled={isCurrent} onClick={() => onSwitchLibrary?.(lib.id)}>
+                      {isCurrent ? 'Active Branch' : 'Switch Branch'}
+                    </Button>
+                  </Paper>
+                );
+              })}
+            </Box>
           )}
-        </div>
+
+          <Divider sx={{ my: 2 }} />
+          <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1.5 }}>Add New College / School Library Branch</Typography>
+          <Box component="form" onSubmit={handleCreateLibrary}>
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
+              <TextField label="Library Name" required size="small" fullWidth value={newLib.name} onChange={(e) => setNewLib((s) => ({ ...s, name: e.target.value }))} placeholder="e.g., St. Xavier College Library" />
+              <TextField label="Short Code" required size="small" fullWidth value={newLib.code} onChange={(e) => setNewLib((s) => ({ ...s, code: e.target.value.toUpperCase() }))} placeholder="e.g., SXC-01" />
+              <TextField select label="Institution Type" size="small" fullWidth value={newLib.institutionType} onChange={(e) => setNewLib((s) => ({ ...s, institutionType: e.target.value }))}>
+                <MenuItem value="College">College</MenuItem>
+                <MenuItem value="School">School</MenuItem>
+                <MenuItem value="University">University</MenuItem>
+              </TextField>
+              <TextField label="Branch UPI ID" size="small" fullWidth value={newLib.upiId} onChange={(e) => setNewLib((s) => ({ ...s, upiId: e.target.value }))} placeholder={settingsForm.upiId} />
+            </Box>
+            <Box sx={{ mt: 1.5, display: 'flex', justifyContent: 'flex-end' }}>
+              <Button type="submit" size="small" variant="contained" startIcon={<AddIcon />} disabled={creatingLib}>
+                {creatingLib ? 'Creating…' : 'Create Library Branch'}
+              </Button>
+            </Box>
+          </Box>
+        </Paper>
       )}
 
-      {/* Audit Activity */}
-      <div className="panel">
-        <div className="panel-header">
-          <h3 style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Activity size={18} color="#1e4d3b" /> Recent Desk Activity
-          </h3>
-        </div>
+      {isSuperAdmin && (
+        <Paper variant="outlined">
+          <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ px: 2.5, py: 1.75, borderBottom: 1, borderColor: 'divider' }}>
+            <Stack direction="row" spacing={1} alignItems="center">
+              <AutoAwesomeIcon color="primary" fontSize="small" />
+              <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>SaaS Pilot Inquiries ({inquiries.length})</Typography>
+            </Stack>
+            <Button size="small" variant="outlined" startIcon={<RefreshIcon />} onClick={refreshInquiries} disabled={inquiriesLoading}>
+              Refresh
+            </Button>
+          </Stack>
+          {inquiries.length === 0 ? (
+            <Typography variant="body2" color="text.secondary" sx={{ p: 3, textAlign: 'center' }}>
+              No institution pilot requests yet. Leads submitted on the Plans &amp; Pricing page appear here.
+            </Typography>
+          ) : (
+            <TableContainer>
+              <Table size="small">
+                <TableHead>
+                  <TableRow>
+                    <TableCell>Institution</TableCell>
+                    <TableCell>Contact</TableCell>
+                    <TableCell>Plan &amp; Size</TableCell>
+                    <TableCell>Notes</TableCell>
+                    <TableCell>Submitted</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {inquiries.map((inq) => (
+                    <TableRow key={inq.id} hover>
+                      <TableCell>
+                        <Typography variant="body2" sx={{ fontWeight: 600 }}>{inq.institutionName}</Typography>
+                        <Typography variant="caption" color="text.secondary" sx={{ fontFamily: 'monospace' }}>{inq.id}</Typography>
+                      </TableCell>
+                      <TableCell>
+                        <Typography variant="body2">{inq.contactName}</Typography>
+                        <Typography variant="caption" color="text.secondary">{inq.email}{inq.phone ? ` · ${inq.phone}` : ''}</Typography>
+                      </TableCell>
+                      <TableCell>
+                        <Chip size="small" label={inq.plan || inq.planInterest || 'Free Trial'} />
+                        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.25 }}>{inq.memberCount}</Typography>
+                      </TableCell>
+                      <TableCell sx={{ maxWidth: 260, fontSize: '0.82rem' }}>{inq.notes || '—'}</TableCell>
+                      <TableCell><Typography variant="caption" color="text.secondary">{formatDateTime(inq.createdAt)}</Typography></TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          )}
+        </Paper>
+      )}
+
+      <Paper variant="outlined">
+        <Stack direction="row" spacing={1} alignItems="center" sx={{ px: 2.5, py: 1.75, borderBottom: 1, borderColor: 'divider' }}>
+          <HistoryIcon color="primary" fontSize="small" />
+          <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>Recent Desk Activity</Typography>
+        </Stack>
         {logs.length === 0 ? (
-          <div style={{ padding: 28, textAlign: 'center', color: 'var(--ink-muted)' }}>No recorded activity yet.</div>
+          <Typography variant="body2" color="text.secondary" sx={{ p: 3, textAlign: 'center' }}>No recorded activity yet.</Typography>
         ) : (
-          <ul className="activity-list">
+          <Stack divider={<Divider />} sx={{ maxHeight: 360, overflowY: 'auto' }}>
             {logs.map((g) => (
-              <li key={g.id} className="activity-item">
-                <span className="activity-dot" />
-                <div>
-                  <div className="activity-summary">{g.summary}</div>
-                  <div className="activity-meta">{g.actorName} · {formatDateTime(g.createdAt)}</div>
-                </div>
-              </li>
+              <Box key={g.id} sx={{ px: 2.5, py: 1.25 }}>
+                <Typography variant="body2">{g.summary}</Typography>
+                <Typography variant="caption" color="text.secondary">{g.actorName} · {formatDateTime(g.createdAt)}</Typography>
+              </Box>
             ))}
-          </ul>
+          </Stack>
         )}
-      </div>
-    </div>
+      </Paper>
+    </Stack>
   );
 }

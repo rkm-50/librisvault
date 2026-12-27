@@ -1,16 +1,33 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import {
-  ScanLine,
-  ArrowUpFromLine,
-  ArrowDownToLine,
-  Trash2,
-  Camera,
-  CheckCircle2,
-  AlertTriangle,
-  BookOpen,
-  UserCheck,
-  X,
-} from 'lucide-react';
+  Box,
+  Paper,
+  Typography,
+  Button,
+  Chip,
+  Stack,
+  TextField,
+  MenuItem,
+  IconButton,
+  Tabs,
+  Tab,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  Avatar,
+  Divider,
+  InputAdornment,
+} from '@mui/material';
+import QrCodeScannerIcon from '@mui/icons-material/QrCodeScanner';
+import OutboxIcon from '@mui/icons-material/Outbox';
+import MoveToInboxIcon from '@mui/icons-material/MoveToInbox';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined';
+import PhotoCameraOutlinedIcon from '@mui/icons-material/PhotoCameraOutlined';
+import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutlined';
+import WarningAmberIcon from '@mui/icons-material/WarningAmber';
+import MenuBookIcon from '@mui/icons-material/MenuBook';
+import PersonOutlineIcon from '@mui/icons-material/PersonOutlined';
+import CloseIcon from '@mui/icons-material/Close';
 
 const TERM_PRESETS = [
   { days: 7, label: '7d', sub: 'Express' },
@@ -20,10 +37,10 @@ const TERM_PRESETS = [
 ];
 
 const CONDITION_OPTIONS = [
-  { id: 'good', label: 'Good', tone: 'ok' },
-  { id: 'minor_wear', label: 'Minor Wear', tone: 'warn' },
-  { id: 'damaged', label: 'Damaged', tone: 'danger' },
-  { id: 'lost', label: 'Lost', tone: 'danger' },
+  { id: 'good', label: 'Good', color: 'success' },
+  { id: 'minor_wear', label: 'Minor Wear', color: 'warning' },
+  { id: 'damaged', label: 'Damaged', color: 'error' },
+  { id: 'lost', label: 'Lost', color: 'error' },
 ];
 
 function computeDuePreview(days) {
@@ -85,9 +102,7 @@ export default function CirculationDeskView({
     setScannerSupported(typeof window !== 'undefined' && 'BarcodeDetector' in window);
   }, []);
 
-  useEffect(() => {
-    return () => stopCamera();
-  }, []);
+  useEffect(() => () => stopCamera(), []);
 
   function stopCamera() {
     if (streamRef.current) {
@@ -103,9 +118,7 @@ export default function CirculationDeskView({
       return;
     }
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'environment' },
-      });
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
       streamRef.current = stream;
       setScannerOpen(true);
       setTimeout(async () => {
@@ -124,7 +137,7 @@ export default function CirculationDeskView({
               return;
             }
           } catch {
-            // continue scanning
+            // keep scanning
           }
           requestAnimationFrame(tick);
         };
@@ -183,18 +196,9 @@ export default function CirculationDeskView({
   }, [loans, scanInput, finePerDay]);
 
   function addToBag(book) {
-    if (Number(book.availableCopies || 0) <= 0) {
-      onNotify?.(`"${book.title}" has no copies left on shelf.`, 'error');
-      return;
-    }
-    if (bag.some((item) => item.id === book.id)) {
-      onNotify?.(`"${book.title}" is already in the check-out bag.`, 'error');
-      return;
-    }
-    if (currentMemberLoanCount + bag.length >= maxLoans) {
-      onNotify?.(`Borrowing limit (${maxLoans} books) reached.`, 'error');
-      return;
-    }
+    if (Number(book.availableCopies || 0) <= 0) return onNotify?.(`"${book.title}" has no copies left on shelf.`, 'error');
+    if (bag.some((item) => item.id === book.id)) return onNotify?.(`"${book.title}" is already in the check-out bag.`, 'error');
+    if (currentMemberLoanCount + bag.length >= maxLoans) return onNotify?.(`Borrowing limit (${maxLoans} books) reached.`, 'error');
     setBag((prev) => [...prev, book]);
     setScanInput('');
     scanInputRef.current?.focus();
@@ -212,17 +216,9 @@ export default function CirculationDeskView({
           (b.shelfLocation || '').toLowerCase() === val.toLowerCase() ||
           b.id.toLowerCase() === val.toLowerCase()
       );
-      if (exact) {
-        addToBag(exact);
-      } else {
-        onNotify?.('No exact ISBN/Shelf match — pick from the filtered list below.', 'error');
-      }
+      if (exact) addToBag(exact);
+      else onNotify?.('No exact ISBN/Shelf match — pick from the filtered list below.', 'error');
     }
-  }
-
-  function handleScanSubmit(e) {
-    e.preventDefault();
-    handleScanValue(scanInput);
   }
 
   async function handleCompleteCheckout() {
@@ -258,337 +254,307 @@ export default function CirculationDeskView({
 
   if (!user) {
     return (
-      <div className="empty-state">
-        <div className="empty-icon"><ScanLine size={24} /></div>
-        <h3>Modern Check-In &amp; Check-Out Kiosk</h3>
-        <p>Sign In to scan ISBNs, check out multiple books in one slip, return items, and pay overdue fines via UPI.</p>
-        <button type="button" className="btn btn-primary" onClick={onSignIn}>
-          Sign In
-        </button>
-      </div>
+      <Paper variant="outlined" sx={{ p: 6, textAlign: 'center', borderRadius: 4 }}>
+        <QrCodeScannerIcon color="primary" sx={{ fontSize: 42, mb: 1 }} />
+        <Typography variant="h5" sx={{ mb: 1 }}>Modern Check-In &amp; Check-Out Kiosk</Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 3, maxWidth: 440, mx: 'auto' }}>
+          Sign In to scan ISBNs, check out multiple books in one slip, return items, and pay overdue fines via UPI / Razorpay.
+        </Typography>
+        <Button variant="contained" onClick={onSignIn}>Sign In</Button>
+      </Paper>
     );
   }
 
   return (
-    <div>
-      <div className="page-header">
-        <div>
-          <h1>Check-In &amp; Check-Out Kiosk</h1>
-          <p className="page-subtitle">
+    <Stack spacing={3}>
+      <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} spacing={2}>
+        <Box>
+          <Typography variant="h4" sx={{ fontSize: { xs: '1.5rem', md: '1.85rem' } }}>
+            Check-In &amp; Check-Out Kiosk
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
             Scan ISBN, shelf call number, or receipt slip for instant circulation &amp; digital receipts.
-          </p>
-        </div>
+          </Typography>
+        </Box>
 
-        <div className="kiosk-mode-switch" role="tablist" aria-label="Circulation mode">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === 'checkout'}
-            className={mode === 'checkout' ? 'active' : ''}
-            onClick={() => {
-              setMode('checkout');
-              setScanInput('');
-            }}
-          >
-            <ArrowUpFromLine size={16} /> Check-Out
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === 'checkin'}
-            className={mode === 'checkin' ? 'active' : ''}
-            onClick={() => {
-              setMode('checkin');
-              setScanInput('');
-            }}
-          >
-            <ArrowDownToLine size={16} /> Check-In
-          </button>
-        </div>
-      </div>
+        <Tabs
+          value={mode}
+          onChange={(_e, val) => { setMode(val); setScanInput(''); }}
+          sx={{ bgcolor: 'action.hover', borderRadius: 2.5, p: 0.5, minHeight: 42, '& .MuiTabs-indicator': { display: 'none' }, '& .MuiTab-root': { minHeight: 36, borderRadius: 2, px: 2 }, '& .Mui-selected': { bgcolor: 'primary.main', color: '#fff !important' } }}
+        >
+          <Tab value="checkout" icon={<OutboxIcon fontSize="small" />} iconPosition="start" label="Check-Out" />
+          <Tab value="checkin" icon={<MoveToInboxIcon fontSize="small" />} iconPosition="start" label="Check-In" />
+        </Tabs>
+      </Stack>
 
-      {/* Scanner Bar */}
-      <form className="kiosk-scanner-bar" onSubmit={handleScanSubmit}>
-        <ScanLine size={20} color="#1e4d3b" />
-        <input
-          ref={scanInputRef}
+      <Paper
+        component="form"
+        variant="outlined"
+        onSubmit={(e) => { e.preventDefault(); handleScanValue(scanInput); }}
+        sx={{ p: 1.5, display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}
+      >
+        <TextField
+          inputRef={scanInputRef}
           id="kiosk-scan-input"
-          type="text"
+          fullWidth
+          size="small"
           value={scanInput}
           onChange={(e) => setScanInput(e.target.value)}
+          autoComplete="off"
           placeholder={
             mode === 'checkout'
               ? 'Scan ISBN barcode, type shelf (e.g., T-104) or book title… press Enter'
               : 'Scan return ISBN, slip code (OUT-…), member name, or book title…'
           }
-          autoComplete="off"
+          sx={{ flex: 1, minWidth: 220 }}
+          slotProps={{
+            input: {
+              startAdornment: (
+                <InputAdornment position="start">
+                  <QrCodeScannerIcon color="primary" fontSize="small" />
+                </InputAdornment>
+              ),
+            },
+          }}
         />
         {scannerSupported && (
-          <button type="button" className="btn btn-secondary btn-sm" onClick={startCameraScanner}>
-            <Camera size={15} /> Scan Camera
-          </button>
+          <Button variant="outlined" startIcon={<PhotoCameraOutlinedIcon />} onClick={startCameraScanner}>
+            Camera
+          </Button>
         )}
-        <button type="submit" className="btn btn-primary btn-sm">
+        <Button type="submit" variant="contained">
           {mode === 'checkout' ? 'Add' : 'Find'}
-        </button>
-      </form>
+        </Button>
+      </Paper>
 
-      {scannerOpen && (
-        <div className="overlay" role="dialog" aria-modal="true" aria-label="Barcode scanner">
-          <div className="modal" style={{ maxWidth: 420 }}>
-            <div className="modal-header">
-              <h2>Scan Book Barcode / QR</h2>
-              <button type="button" className="close-icon-btn" onClick={stopCamera}>
-                <X size={20} />
-              </button>
-            </div>
-            <div className="modal-body" style={{ padding: 16 }}>
-              <video ref={videoRef} style={{ width: '100%', borderRadius: 12, background: '#111' }} playsInline muted />
-              <p className="table-secondary" style={{ marginTop: 10, textAlign: 'center' }}>
-                Point camera at the ISBN barcode on the back cover or slip QR code.
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
+      <Dialog open={scannerOpen} onClose={stopCamera} maxWidth="xs" fullWidth>
+        <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          Scan Book Barcode / QR
+          <IconButton onClick={stopCamera} size="small"><CloseIcon /></IconButton>
+        </DialogTitle>
+        <DialogContent>
+          <video ref={videoRef} style={{ width: '100%', borderRadius: 12, background: '#111' }} playsInline muted />
+          <Typography variant="caption" color="text.secondary" align="center" sx={{ display: 'block', mt: 1 }}>
+            Point camera at the ISBN barcode on the back cover or slip QR code.
+          </Typography>
+        </DialogContent>
+      </Dialog>
 
       {mode === 'checkout' ? (
-        <div className="kiosk-grid">
-          {/* Left: Quick Add Shelf */}
-          <div className="panel" style={{ marginBottom: 0 }}>
-            <div className="panel-header">
-              <h3>{scanInput ? 'Matching Books' : 'Available on Shelf'}</h3>
-              <span className="table-secondary">{matchingCheckoutBooks.length} shown</span>
-            </div>
-            <div className="kiosk-list">
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: '1.35fr 1fr' }, gap: 2.5, alignItems: 'start' }}>
+          <Paper variant="outlined">
+            <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ px: 2.5, py: 1.75, borderBottom: 1, borderColor: 'divider' }}>
+              <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
+                {scanInput ? 'Matching Books' : 'Available on Shelf'}
+              </Typography>
+              <Typography variant="caption" color="text.secondary">{matchingCheckoutBooks.length} shown</Typography>
+            </Stack>
+            <Stack divider={<Divider />}>
               {matchingCheckoutBooks.length === 0 ? (
-                <div style={{ padding: 32, textAlign: 'center', color: 'var(--ink-muted)' }}>
+                <Typography variant="body2" color="text.secondary" sx={{ p: 4, textAlign: 'center' }}>
                   No books match &ldquo;{scanInput}&rdquo;.
-                </div>
+                </Typography>
               ) : (
                 matchingCheckoutBooks.map((book) => {
                   const inBag = bag.some((i) => i.id === book.id);
                   const avail = Number(book.availableCopies || 0) > 0;
                   return (
-                    <div key={book.id} className="kiosk-book-row">
-                      <img src={book.coverUrl || '/images/cover-fiction.jpg'} alt={book.title} className="table-thumb" />
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div className="table-primary" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                          {book.title}
-                        </div>
-                        <div className="table-secondary">
-                          {book.author} · <span className="mono">{book.isbn}</span> · Shelf {book.shelfLocation}
-                        </div>
-                      </div>
-                      <span className={`badge ${avail ? 'badge-ok' : 'badge-danger'}`}>
-                        {avail ? `${book.availableCopies} left` : 'Out'}
-                      </span>
-                      <button
-                        type="button"
-                        className={`btn btn-sm ${inBag ? 'btn-secondary' : 'btn-primary'}`}
-                        disabled={!avail || inBag}
-                        onClick={() => addToBag(book)}
-                      >
+                    <Stack key={book.id} direction="row" spacing={1.5} alignItems="center" sx={{ px: 2, py: 1.5 }}>
+                      <Avatar variant="rounded" src={book.coverUrl || '/images/cover-fiction.jpg'} alt={book.title} sx={{ width: 38, height: 50 }} />
+                      <Box sx={{ flex: 1, minWidth: 0 }}>
+                        <Typography variant="body2" noWrap sx={{ fontWeight: 700 }}>{book.title}</Typography>
+                        <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>
+                          {book.author} · {book.isbn} · Shelf {book.shelfLocation}
+                        </Typography>
+                      </Box>
+                      <Chip size="small" color={avail ? 'success' : 'error'} label={avail ? `${book.availableCopies} left` : 'Out'} />
+                      <Button size="small" variant={inBag ? 'outlined' : 'contained'} disabled={!avail || inBag} onClick={() => addToBag(book)}>
                         {inBag ? 'In Bag' : '+ Add'}
-                      </button>
-                    </div>
+                      </Button>
+                    </Stack>
                   );
                 })
               )}
-            </div>
-          </div>
+            </Stack>
+          </Paper>
 
-          {/* Right: Check-Out Bag */}
-          <div className="panel kiosk-bag-panel" style={{ marginBottom: 0 }}>
-            <div className="panel-header">
-              <h3 style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <BookOpen size={18} color="#1e4d3b" /> Check-Out Bag
-              </h3>
-              <span className="badge badge-info">Quota left: {remainingQuota}</span>
-            </div>
+          <Paper variant="outlined">
+            <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ px: 2.5, py: 1.75, borderBottom: 1, borderColor: 'divider' }}>
+              <Stack direction="row" spacing={1} alignItems="center">
+                <MenuBookIcon color="primary" fontSize="small" />
+                <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>Check-Out Bag</Typography>
+              </Stack>
+              <Chip size="small" color="info" label={`Quota left: ${remainingQuota}`} />
+            </Stack>
 
-            <div style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <Stack spacing={2} sx={{ p: 2.5 }}>
               {isAdmin && (
-                <div className="form-field">
-                  <label htmlFor="kiosk-member">
-                    <UserCheck size={13} style={{ verticalAlign: 'middle', marginRight: 4 }} />
-                    Member Card
-                  </label>
-                  <select
-                    id="kiosk-member"
-                    value={selectedBorrowerUid}
-                    onChange={(e) => {
-                      setSelectedBorrowerUid(e.target.value);
-                      setBag([]);
-                    }}
-                  >
-                    <option value="">Myself ({user.displayName})</option>
-                    {members.map((m) => (
-                      <option key={m.uid} value={m.uid}>
-                        {m.displayName} ({m.membershipCode || 'CARD'}) — {m.activeLoansCount}/{maxLoans} active
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                <TextField
+                  select
+                  label="Member Card"
+                  size="small"
+                  fullWidth
+                  value={selectedBorrowerUid}
+                  onChange={(e) => { setSelectedBorrowerUid(e.target.value); setBag([]); }}
+                  slotProps={{
+                    input: {
+                      startAdornment: <InputAdornment position="start"><PersonOutlineIcon fontSize="small" /></InputAdornment>,
+                    },
+                  }}
+                >
+                  <MenuItem value="">Myself ({user.displayName})</MenuItem>
+                  {members.map((m) => (
+                    <MenuItem key={m.uid} value={m.uid}>
+                      {m.displayName} ({m.membershipCode || 'CARD'}) — {m.activeLoansCount}/{maxLoans} active
+                    </MenuItem>
+                  ))}
+                </TextField>
               )}
 
-              <div>
-                <div className="meta-item-label" style={{ marginBottom: 8 }}>
+              <Box>
+                <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700, textTransform: 'uppercase', display: 'block', mb: 1 }}>
                   Loan Term {isAdmin ? '' : '(Standard)'}
-                </div>
-                <div className="term-chip-row">
+                </Typography>
+                <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 1 }}>
                   {TERM_PRESETS.map((t) => {
                     const active = (isAdmin ? durationDays : settings?.loanDurationDays || 14) === t.days;
                     return (
-                      <button
+                      <Button
                         key={t.days}
-                        type="button"
+                        size="small"
+                        variant={active ? 'contained' : 'outlined'}
                         disabled={!isAdmin && t.days !== (settings?.loanDurationDays || 14)}
-                        className={`term-chip ${active ? 'active' : ''}`}
                         onClick={() => isAdmin && setDurationDays(t.days)}
+                        sx={{ flexDirection: 'column', py: 0.75, lineHeight: 1.2 }}
                       >
                         <strong>{t.label}</strong>
-                        <span>{t.sub}</span>
-                      </button>
+                        <span style={{ fontSize: '0.65rem', opacity: 0.8 }}>{t.sub}</span>
+                      </Button>
                     );
                   })}
-                </div>
-                <div className="table-secondary" style={{ marginTop: 8 }}>
-                  Due date preview:{' '}
-                  <strong style={{ color: 'var(--ink-primary)' }}>
-                    {computeDuePreview(isAdmin ? durationDays : settings?.loanDurationDays || 14)}
-                  </strong>
-                </div>
-              </div>
+                </Box>
+                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
+                  Due date preview: <strong>{computeDuePreview(isAdmin ? durationDays : settings?.loanDurationDays || 14)}</strong>
+                </Typography>
+              </Box>
 
-              <div className="kiosk-bag-items">
+              <Paper variant="outlined" sx={{ p: 1.5, bgcolor: 'action.hover', minHeight: 72 }}>
                 {bag.length === 0 ? (
-                  <div className="kiosk-bag-empty">
+                  <Typography variant="caption" color="text.secondary" sx={{ display: 'block', textAlign: 'center', py: 2 }}>
                     Scan or click &ldquo;+ Add&rdquo; on books to queue them for checkout.
-                  </div>
+                  </Typography>
                 ) : (
-                  bag.map((book) => (
-                    <div key={book.id} className="kiosk-bag-item">
-                      <div style={{ minWidth: 0 }}>
-                        <div className="table-primary">{book.title}</div>
-                        <div className="table-secondary mono">{book.isbn} · {book.shelfLocation}</div>
-                      </div>
-                      <button
-                        type="button"
-                        className="close-icon-btn"
-                        aria-label={`Remove ${book.title}`}
-                        onClick={() => setBag((prev) => prev.filter((b) => b.id !== book.id))}
-                      >
-                        <Trash2 size={15} />
-                      </button>
-                    </div>
-                  ))
+                  <Stack spacing={1}>
+                    {bag.map((book) => (
+                      <Stack key={book.id} direction="row" justifyContent="space-between" alignItems="center">
+                        <Box sx={{ minWidth: 0 }}>
+                          <Typography variant="body2" noWrap sx={{ fontWeight: 700 }}>{book.title}</Typography>
+                          <Typography variant="caption" color="text.secondary" sx={{ fontFamily: 'monospace' }}>
+                            {book.isbn} · {book.shelfLocation}
+                          </Typography>
+                        </Box>
+                        <IconButton size="small" color="error" onClick={() => setBag((prev) => prev.filter((b) => b.id !== book.id))}>
+                          <DeleteOutlineIcon fontSize="small" />
+                        </IconButton>
+                      </Stack>
+                    ))}
+                  </Stack>
                 )}
-              </div>
+              </Paper>
 
-              <div className="form-field">
-                <label htmlFor="kiosk-note">Desk Note (Optional)</label>
-                <input
-                  id="kiosk-note"
-                  maxLength={500}
-                  value={checkoutNotes}
-                  onChange={(e) => setCheckoutNotes(e.target.value)}
-                  placeholder="e.g., Reading room reference, exam prep…"
-                />
-              </div>
+              <TextField
+                label="Desk Note (Optional)"
+                size="small"
+                fullWidth
+                placeholder="e.g., Reading room reference, exam prep…"
+                value={checkoutNotes}
+                onChange={(e) => setCheckoutNotes(e.target.value)}
+                slotProps={{ htmlInput: { maxLength: 500 } }}
+              />
 
-              <button
-                type="button"
-                className="btn btn-primary"
-                style={{ width: '100%', height: 44 }}
+              <Button
+                variant="contained"
+                size="large"
+                fullWidth
+                startIcon={<CheckCircleOutlineIcon />}
                 disabled={processing || bag.length === 0}
                 onClick={handleCompleteCheckout}
               >
-                <CheckCircle2 size={17} />
-                {processing
-                  ? 'Processing…'
-                  : `Complete Check-Out (${bag.length} Book${bag.length === 1 ? '' : 's'})`}
-              </button>
-            </div>
-          </div>
-        </div>
+                {processing ? 'Processing…' : `Complete Check-Out (${bag.length} Book${bag.length === 1 ? '' : 's'})`}
+              </Button>
+            </Stack>
+          </Paper>
+        </Box>
       ) : (
-        <div className="panel">
-          <div className="panel-header">
-            <h3>Active Loans Ready for Check-In</h3>
-            <span className="table-secondary">{activeLoansList.length} active</span>
-          </div>
+        <Paper variant="outlined">
+          <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ px: 2.5, py: 1.75, borderBottom: 1, borderColor: 'divider' }}>
+            <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>Active Loans Ready for Check-In</Typography>
+            <Typography variant="caption" color="text.secondary">{activeLoansList.length} active</Typography>
+          </Stack>
           {activeLoansList.length === 0 ? (
-            <div style={{ padding: 44, textAlign: 'center', color: 'var(--ink-secondary)' }}>
+            <Typography variant="body2" color="text.secondary" sx={{ p: 5, textAlign: 'center' }}>
               No matching active loans found. Everything is checked in!
-            </div>
+            </Typography>
           ) : (
-            <div className="checkin-list">
+            <Stack divider={<Divider />}>
               {activeLoansList.map((loan) => {
                 const condition = conditionMap[loan.id] || 'good';
                 return (
-                  <div key={loan.id} className={`checkin-card ${loan.isOverdue ? 'overdue' : ''}`}>
-                    <img src={loan.bookCoverUrl || '/images/cover-fiction.jpg'} alt={loan.bookTitle} className="table-thumb" style={{ width: 52, height: 68 }} />
-                    <div className="checkin-info">
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                        <strong style={{ fontSize: '1rem' }}>{loan.bookTitle}</strong>
+                  <Stack
+                    key={loan.id}
+                    direction={{ xs: 'column', sm: 'row' }}
+                    spacing={2}
+                    sx={{ p: 2.25, bgcolor: loan.isOverdue ? 'rgba(155,44,44,0.04)' : undefined }}
+                  >
+                    <Avatar variant="rounded" src={loan.bookCoverUrl || '/images/cover-fiction.jpg'} alt={loan.bookTitle} sx={{ width: 48, height: 64 }} />
+                    <Box sx={{ flex: 1, minWidth: 0 }}>
+                      <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
+                        <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>{loan.bookTitle}</Typography>
                         {loan.isOverdue ? (
-                          <span className="badge badge-danger">
-                            <AlertTriangle size={12} /> {loan.overdueDays}d overdue · ₹{loan.effectiveFine}
-                          </span>
+                          <Chip size="small" color="error" icon={<WarningAmberIcon />} label={`${loan.overdueDays}d overdue · ₹${loan.effectiveFine}`} />
                         ) : (
-                          <span className="badge badge-ok">On Time</span>
+                          <Chip size="small" color="success" label="On Time" />
                         )}
-                        {loan.receiptCode && (
-                          <span className="cover-shelf">{loan.receiptCode}</span>
-                        )}
-                      </div>
-                      <div className="table-secondary" style={{ marginTop: 4 }}>
+                        {loan.receiptCode && <Chip size="small" variant="outlined" label={loan.receiptCode} sx={{ fontFamily: 'monospace' }} />}
+                      </Stack>
+                      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', my: 0.5 }}>
                         {loan.bookAuthor} · Borrower: <strong>{loan.borrowerName}</strong> · Due{' '}
                         {loan.dueObj && !Number.isNaN(loan.dueObj.getTime())
                           ? loan.dueObj.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
                           : '—'}
-                      </div>
+                      </Typography>
 
-                      <div className="checkin-controls">
-                        <div className="condition-pills" role="group" aria-label="Book condition">
-                          {CONDITION_OPTIONS.map((opt) => (
-                            <button
-                              key={opt.id}
-                              type="button"
-                              className={`cond-pill ${opt.tone} ${condition === opt.id ? 'active' : ''}`}
-                              onClick={() => setConditionMap((prev) => ({ ...prev, [loan.id]: opt.id }))}
-                            >
-                              {opt.label}
-                            </button>
-                          ))}
-                        </div>
-                        <input
-                          type="text"
-                          placeholder="Inspection note (optional)…"
-                          maxLength={500}
+                      <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap sx={{ mt: 1 }}>
+                        {CONDITION_OPTIONS.map((opt) => (
+                          <Chip
+                            key={opt.id}
+                            label={opt.label}
+                            size="small"
+                            color={condition === opt.id ? opt.color : 'default'}
+                            variant={condition === opt.id ? 'filled' : 'outlined'}
+                            onClick={() => setConditionMap((prev) => ({ ...prev, [loan.id]: opt.id }))}
+                          />
+                        ))}
+                        <TextField
+                          size="small"
+                          placeholder="Inspection note…"
                           value={noteMap[loan.id] || ''}
                           onChange={(e) => setNoteMap((prev) => ({ ...prev, [loan.id]: e.target.value }))}
-                          className="checkin-note-input"
+                          sx={{ minWidth: 180, flex: 1 }}
+                          slotProps={{ htmlInput: { maxLength: 500 } }}
                         />
-                        <button
-                          type="button"
-                          className="btn btn-primary btn-sm"
-                          disabled={processing}
-                          onClick={() => handleCompleteCheckIn(loan)}
-                        >
-                          <ArrowDownToLine size={14} /> Check-In
-                          {loan.effectiveFine > 0 ? ` (₹${loan.effectiveFine} due)` : ''}
-                        </button>
-                      </div>
-                    </div>
-                  </div>
+                        <Button variant="contained" size="small" startIcon={<MoveToInboxIcon />} disabled={processing} onClick={() => handleCompleteCheckIn(loan)}>
+                          Check-In{loan.effectiveFine > 0 ? ` (₹${loan.effectiveFine} due)` : ''}
+                        </Button>
+                      </Stack>
+                    </Box>
+                  </Stack>
                 );
               })}
-            </div>
+            </Stack>
           )}
-        </div>
+        </Paper>
       )}
-    </div>
+    </Stack>
   );
 }
