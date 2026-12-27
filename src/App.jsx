@@ -1901,7 +1901,7 @@ export default function App() {
 
           {activeTab === 'pricing' && (
             <SaasLandingView
-              language={language}
+              language={lang}
               user={user}
               onExploreCatalog={() => navigateTo('catalog')}
               onOpenAuth={ensureSignedIn}
