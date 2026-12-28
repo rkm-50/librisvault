@@ -224,12 +224,16 @@ export default function SaasLandingView({
           label={isHi ? 'भारतीय स्कूल, कॉलेज और यूनिवर्सिटी लाइब्रेरी के लिए' : 'Built for Indian Schools, Colleges & Universities'}
           sx={{
             mb: 2,
+            height: 'auto',
+            py: 0.5,
+            maxWidth: '100%',
             bgcolor: 'rgba(217, 167, 92, 0.18)',
             color: '#f3d299',
             border: '1px solid rgba(217, 167, 92, 0.35)',
+            '& .MuiChip-label': { whiteSpace: 'normal', lineHeight: 1.35 },
           }}
         />
-        <Typography variant="h3" sx={{ color: '#ffffff', fontSize: { xs: '1.6rem', md: '2.2rem' }, mb: 1.5, lineHeight: 1.2 }}>
+        <Typography variant="h3" sx={{ color: '#ffffff', fontSize: { xs: '1.55rem', md: '2.2rem' }, mb: 1.5, lineHeight: 1.2 }}>
           {isHi
             ? 'LibrisVault SaaS — आपकी पूरी लाइब्रेरी अब क्लाउड पर'
             : 'LibrisVault SaaS — Complete Cloud Library Operating System'}
@@ -240,13 +244,14 @@ export default function SaasLandingView({
             : 'Multi-branch isolation, QR member cards, smart ISBN lookup, verified Razorpay & UPI fine collection, and audit-ready reports — launch in minutes.'}
         </Typography>
 
-        <Stack direction="row" spacing={1.5}  useFlexGap sx={{flexWrap: 'wrap', mb: 3}}>
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} useFlexGap sx={{ flexWrap: 'wrap', mb: 3 }}>
           <Button
             variant="contained"
             color="secondary"
             size="large"
             startIcon={<SendIcon />}
             onClick={() => handleSelectPlan('Free Trial (14 Days)')}
+            sx={{ whiteSpace: 'nowrap' }}
           >
             {isHi ? '14-दिन का फ्री पायलट शुरू करें' : 'Start 14-Day Free Pilot'}
           </Button>
@@ -255,9 +260,13 @@ export default function SaasLandingView({
             size="large"
             startIcon={<MenuBookIcon />}
             onClick={onExploreCatalog}
-            sx={{ color: '#fff', borderColor: 'rgba(255,255,255,0.35)', '&:hover': { borderColor: '#fff', bgcolor: 'rgba(255,255,255,0.08)' } }}
+            sx={{
+              color: '#fff',
+              borderColor: 'rgba(255,255,255,0.35)',
+              '&:hover': { borderColor: '#fff', bgcolor: 'rgba(255,255,255,0.08)' },
+            }}
           >
-            {isHi ? 'लाइव कैटलॉग देखें (5,000+ किताबें)' : 'Explore Live Catalog (5,000+ Books)'}
+            {isHi ? 'लाइव कैटलॉग देखें (5,000+ किताबें)' : 'Explore Live Catalog'}
           </Button>
           {!user && (
             <Button
@@ -323,7 +332,7 @@ export default function SaasLandingView({
                 }}
               >
                 <CardContent sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-                  <Box>
+                  <Box sx={{ minHeight: { md: 138 } }}>
                     <Chip
                       label={isHi ? plan.badgeHi : plan.badge}
                       size="small"
@@ -342,8 +351,8 @@ export default function SaasLandingView({
                       </Typography>
                     </Stack>
                     <Stack direction="row" spacing={0.75} sx={{alignItems: 'center', mt: 0.75}}>
-                      <GroupOutlinedIcon fontSize="small" color="action" />
-                      <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
+                      <GroupOutlinedIcon fontSize="small" color="action" sx={{ flexShrink: 0 }} />
+                      <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600, lineHeight: 1.3 }}>
                         {isHi ? plan.membersHi : plan.members}
                       </Typography>
                     </Stack>

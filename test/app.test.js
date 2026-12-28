@@ -590,6 +590,14 @@ test('LibrisVault API Suite (Auth, RBAC, Issue/Return/Renew, Cart & Razorpay)', 
     });
     assert.equal(loginAgain.status, 401);
   });
+
+  await t.test('17. GET /api/rooms returns 200 with seeded study rooms and time slots', async () => {
+    const res = await apiCall(baseUrl, '/api/rooms?date=2026-12-28');
+    assert.equal(res.status, 200, JSON.stringify(res.json));
+    assert.ok(Array.isArray(res.json.slots) && res.json.slots.length >= 4);
+    assert.ok(Array.isArray(res.json.rooms) && res.json.rooms.length >= 3);
+    assert.ok(Array.isArray(res.json.rooms[0].slots));
+  });
 });
 
 

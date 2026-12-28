@@ -15,6 +15,7 @@ import {
   DialogActions,
   IconButton,
   Skeleton,
+  Alert,
 } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import GroupOutlinedIcon from '@mui/icons-material/GroupOutlined';
@@ -37,17 +38,21 @@ export default function StudyRoomsView({ user, isAdmin, onSignIn, onNotify }) {
   const [date, setDate] = useState(todayIso());
   const [rooms, setRooms] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [bookingTarget, setBookingTarget] = useState(null);
   const [purpose, setPurpose] = useState('');
   const [busy, setBusy] = useState(false);
 
   async function loadRooms(targetDate = date) {
     setLoading(true);
+    setLoadError('');
     try {
       const data = await api.getRooms(targetDate);
       setRooms(data.rooms || []);
     } catch (err) {
-      onNotify?.(err.message || 'Could not load study rooms', 'error');
+      const msg = err.message || 'Could not load study rooms';
+      setLoadError(msg);
+      onNotify?.(msg, 'error');
     } finally {
       setLoading(false);
     }
@@ -129,6 +134,24 @@ export default function StudyRoomsView({ user, isAdmin, onSignIn, onNotify }) {
             <Skeleton key={i} variant="rounded" height={230} />
           ))}
         </Box>
+      ) : loadError ? (
+        <Alert
+          severity="error"
+          action={
+            <Button color="inherit" size="small" onClick={() => loadRooms(date)}>
+              Retry
+            </Button>
+          }
+        >
+          {loadError}
+        </Alert>
+      ) : rooms.length === 0 ? (
+        <Paper variant="outlined" sx={{ p: 5, textAlign: 'center', borderRadius: 4 }}>
+          <Typography variant="h6" sx={{ mb: 0.75 }}>No study rooms available</Typography>
+          <Typography variant="body2" color="text.secondary">
+            Check back soon or ask the library desk to configure study pods.
+          </Typography>
+        </Paper>
       ) : (
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' }, gap: 2.5 }}>
           {rooms.map((room) => (

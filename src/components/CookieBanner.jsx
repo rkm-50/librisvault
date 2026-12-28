@@ -35,9 +35,9 @@ export default function CookieBanner({ onOpenPrivacy }) {
       sx={{
         position: 'fixed',
         bottom: { xs: 12, sm: 20 },
-        left: { xs: 12, sm: 20 },
+        left: { xs: 12, md: 276 },
         right: { xs: 12, sm: 'auto' },
-        maxWidth: { sm: 460 },
+        maxWidth: { sm: 420 },
         zIndex: 1350,
       }}
     >

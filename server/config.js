@@ -566,7 +566,7 @@ export const INITIAL_BOOKS = [
   },
 ];
 
-const ROOM_SLOTS = [
+export const ROOM_SLOTS = [
   '09:00–11:00',
   '11:00–13:00',
   '14:00–16:00',
@@ -574,7 +574,7 @@ const ROOM_SLOTS = [
   '18:00–20:00',
 ];
 
-const INITIAL_ROOMS = [
+export const INITIAL_ROOMS = [
   {
     id: 'rm-pod-a',
     name: 'Quiet Reading Pod A',
@@ -622,7 +622,7 @@ const INITIAL_ROOMS = [
   },
 ];
 
-const INITIAL_DIGITAL_RESOURCES = [
+export const INITIAL_DIGITAL_RESOURCES = [
   {
     id: 'dig-openstax-cs',
     title: 'Introduction to Computer Science',

@@ -126,8 +126,22 @@ const DEFAULT_SETTINGS = {
   gstin: '',
 };
 
+const VALID_TABS = new Set([
+  'catalog', 'kiosk', 'loans', 'holds', 'rooms', 'digital',
+  'requests', 'reading-list', 'admin', 'pricing', 'profile',
+]);
+
+function readTabFromHash() {
+  try {
+    const raw = (window.location.hash || '').replace(/^#\/?/, '').trim();
+    return VALID_TABS.has(raw) ? raw : 'catalog';
+  } catch {
+    return 'catalog';
+  }
+}
+
 export default function App() {
-  const [activeTab, setActiveTab] = useState('catalog');
+  const [activeTab, setActiveTab] = useState(readTabFromHash);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [viewMode, setViewMode] = useState('grid');
   const [theme, setTheme] = useState(() => {
@@ -1074,9 +1088,27 @@ export default function App() {
     }
   }
 
+  useEffect(() => {
+    const onHashChange = () => {
+      const next = readTabFromHash();
+      setActiveTab(next);
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
   function navigateTo(tab) {
-    setActiveTab(tab);
+    const target = VALID_TABS.has(tab) ? tab : 'catalog';
+    setActiveTab(target);
     setMobileMenuOpen(false);
+    try {
+      const nextHash = `#${target}`;
+      if (window.location.hash !== nextHash) {
+        window.history.pushState(null, '', nextHash);
+      }
+    } catch {
+      // ignore history errors
+    }
     window.scrollTo({ top: 0, behavior: 'auto' });
   }
 
@@ -1149,6 +1181,16 @@ export default function App() {
             {activeLib?.institutionType || 'College'} Library
           </Typography>
         </Box>
+        {!isDesktop && (
+          <IconButton
+            onClick={() => setMobileMenuOpen(false)}
+            aria-label="Close navigation menu"
+            size="small"
+            sx={{ color: 'rgba(244,241,234,0.8)', '&:hover': { color: '#fff', bgcolor: 'rgba(255,255,255,0.1)' } }}
+          >
+            <CloseIcon fontSize="small" />
+          </IconButton>
+        )}
       </Stack>
 
       {libraries.length > 1 && (
@@ -1259,6 +1301,7 @@ export default function App() {
             onClick={() => navigateTo('profile')}
             sx={{
               borderRadius: 2.25,
+              mb: 0.35,
               color: activeTab === 'profile' ? '#ffffff' : 'rgba(244,241,234,0.78)',
               bgcolor: activeTab === 'profile' ? 'rgba(217, 167, 92, 0.22) !important' : 'transparent',
               '&:hover': { bgcolor: 'rgba(255,255,255,0.08)' },
@@ -1268,6 +1311,21 @@ export default function App() {
               <PersonOutlineIcon fontSize="small" />
             </ListItemIcon>
             <ListItemText primary="QR Library Card" primaryTypographyProps={{ fontSize: '0.86rem', fontWeight: activeTab === 'profile' ? 600 : 500 }} />
+          </ListItemButton>
+          <ListItemButton
+            selected={activeTab === 'pricing'}
+            onClick={() => navigateTo('pricing')}
+            sx={{
+              borderRadius: 2.25,
+              color: activeTab === 'pricing' ? '#ffffff' : 'rgba(244,241,234,0.78)',
+              bgcolor: activeTab === 'pricing' ? 'rgba(217, 167, 92, 0.22) !important' : 'transparent',
+              '&:hover': { bgcolor: 'rgba(255,255,255,0.08)' },
+            }}
+          >
+            <ListItemIcon sx={{ minWidth: 34, color: activeTab === 'pricing' ? '#f3d49c' : 'rgba(244,241,234,0.68)' }}>
+              <AutoAwesomeIcon fontSize="small" />
+            </ListItemIcon>
+            <ListItemText primary="Plans & Licensing" primaryTypographyProps={{ fontSize: '0.86rem', fontWeight: activeTab === 'pricing' ? 600 : 500 }} />
           </ListItemButton>
         </List>
       </Box>
@@ -1292,9 +1350,9 @@ export default function App() {
             </IconButton>
           </Stack>
         ) : (
-          <Button fullWidth variant="contained" color="secondary" onClick={ensureSignedIn}>
-            Sign In
-          </Button>
+          <Typography variant="caption" sx={{ display: 'block', textAlign: 'center', color: 'rgba(244,241,234,0.68)', py: 0.25 }}>
+            {isHi ? 'नए सदस्यों को ₹10 WELCOME10 छूट' : 'New members get ₹10 off · WELCOME10'}
+          </Typography>
         )}
       </Box>
     </Box>
@@ -1324,12 +1382,14 @@ export default function App() {
 
         <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
           <AppBar position="sticky" elevation={0} className="no-print">
-            <Toolbar sx={{ gap: 1.5, minHeight: { xs: 60, sm: 64 } }}>
+            <Toolbar sx={{ gap: { xs: 1, sm: 1.5 }, minHeight: { xs: 58, sm: 64 }, flexWrap: { xs: 'wrap', sm: 'nowrap' }, py: { xs: 1, sm: 0 } }}>
               {!isDesktop && (
                 <IconButton edge="start" onClick={() => setMobileMenuOpen((o) => !o)} aria-label="Toggle menu">
                   {mobileMenuOpen ? <CloseIcon /> : <MenuIcon />}
                 </IconButton>
               )}
+
+              <Box sx={{ flex: 1, display: { xs: 'block', sm: 'none' } }} />
 
               <TextField
                 id="global-search"
@@ -1338,9 +1398,14 @@ export default function App() {
                 value={searchQuery}
                 onChange={(e) => {
                   setSearchQuery(e.target.value);
-                  if (activeTab !== 'catalog') setActiveTab('catalog');
+                  if (activeTab !== 'catalog') navigateTo('catalog');
                 }}
-                sx={{ flex: 1, maxWidth: 460 }}
+                sx={{
+                  order: { xs: 3, sm: 0 },
+                  width: { xs: '100%', sm: 'auto' },
+                  flex: { xs: '0 0 100%', sm: 1 },
+                  maxWidth: { sm: 460 },
+                }}
                 slotProps={{
                   input: {
                     startAdornment: (
@@ -1348,16 +1413,27 @@ export default function App() {
                         <SearchIcon fontSize="small" color="action" />
                       </InputAdornment>
                     ),
-                    endAdornment: !searchQuery ? (
+                    endAdornment: searchQuery ? (
+                      <InputAdornment position="end">
+                        <IconButton
+                          size="small"
+                          aria-label="Clear search"
+                          onClick={() => setSearchQuery('')}
+                          edge="end"
+                        >
+                          <CloseIcon fontSize="small" />
+                        </IconButton>
+                      </InputAdornment>
+                    ) : (
                       <InputAdornment position="end">
                         <Chip label="/" size="small" variant="outlined" sx={{ height: 20, fontSize: '0.68rem', display: { xs: 'none', sm: 'inline-flex' } }} />
                       </InputAdornment>
-                    ) : null,
+                    ),
                   },
                 }}
               />
 
-              <Box sx={{ flex: 1, display: { xs: 'none', md: 'block' } }} />
+              <Box sx={{ flex: 1, display: { xs: 'none', sm: 'block' } }} />
 
               <Stack direction="row" spacing={1} sx={{alignItems: 'center'}}>
                 <Button
@@ -1495,7 +1571,14 @@ export default function App() {
                       )}
                     </Stack>
 
-                    <Stack direction="row" spacing={{ xs: 2.5, sm: 4 }} sx={{flexWrap: 'wrap'}}>
+                    <Box
+                      sx={{
+                        display: 'grid',
+                        gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(4, auto)' },
+                        gap: { xs: 2, sm: 4 },
+                        width: { xs: '100%', sm: 'fit-content' },
+                      }}
+                    >
                       {[
                         { val: Number(stats.totalTitles || 0).toLocaleString('en-IN'), lbl: 'Titles' },
                         { val: Number(stats.availableCopies || 0).toLocaleString('en-IN'), lbl: 'Available' },
@@ -1511,12 +1594,24 @@ export default function App() {
                           </Typography>
                         </Box>
                       ))}
-                    </Stack>
+                    </Box>
                   </Box>
                 </Paper>
 
-                <Stack direction={{ xs: 'column', md: 'row' }}   spacing={1.5} sx={{justifyContent: 'space-between', alignItems: { md: 'center' }}}>
-                  <Stack direction="row" spacing={0.75}  useFlexGap role="tablist" aria-label="Filter by category" sx={{flexWrap: 'wrap'}}>
+                <Stack direction={{ xs: 'column', lg: 'row' }} spacing={1.5} sx={{ justifyContent: 'space-between', alignItems: { lg: 'center' } }}>
+                  <Stack
+                    direction="row"
+                    spacing={0.75}
+                    role="tablist"
+                    aria-label="Filter by category"
+                    sx={{
+                      flexWrap: 'nowrap',
+                      overflowX: 'auto',
+                      pb: { xs: 0.5, lg: 0 },
+                      '&::-webkit-scrollbar': { display: 'none' },
+                      scrollbarWidth: 'none',
+                    }}
+                  >
                     {CATEGORIES.map((cat) => (
                       <Chip
                         key={cat}
@@ -1524,17 +1619,18 @@ export default function App() {
                         color={categoryFilter === cat ? 'primary' : 'default'}
                         variant={categoryFilter === cat ? 'filled' : 'outlined'}
                         onClick={() => setCategoryFilter(cat)}
+                        sx={{ flexShrink: 0 }}
                       />
                     ))}
                   </Stack>
 
-                  <Stack direction="row" spacing={1} sx={{alignItems: 'center', flexWrap: 'wrap'}}>
+                  <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: { xs: 'wrap', sm: 'nowrap' }, flexShrink: 0 }}>
                     <TextField
                       select
                       size="small"
                       value={availabilityFilter}
                       onChange={(e) => setAvailabilityFilter(e.target.value)}
-                      sx={{ minWidth: 135 }}
+                      sx={{ minWidth: 132 }}
                       slotProps={{ htmlInput: { 'aria-label': 'Availability filter' } }}
                     >
                       <MenuItem value="all">All Status</MenuItem>
@@ -1547,7 +1643,7 @@ export default function App() {
                       size="small"
                       value={sortBy}
                       onChange={(e) => setSortBy(e.target.value)}
-                      sx={{ minWidth: 145 }}
+                      sx={{ minWidth: 142 }}
                       slotProps={{ htmlInput: { 'aria-label': 'Sort books' } }}
                     >
                       <MenuItem value="title">Title (A–Z)</MenuItem>
@@ -1562,6 +1658,7 @@ export default function App() {
                       value={viewMode}
                       onChange={(_e, next) => { if (next) setViewMode(next); }}
                       aria-label="Catalog layout"
+                      sx={{ flexShrink: 0 }}
                     >
                       <ToggleButton value="grid" aria-label="Grid view"><GridViewIcon fontSize="small" /></ToggleButton>
                       <ToggleButton value="table" aria-label="Table view"><ViewListIcon fontSize="small" /></ToggleButton>
@@ -1754,14 +1851,9 @@ export default function App() {
                                   <TableRow key={book.id} hover onClick={() => setSelectedBook(book)} sx={{ cursor: 'pointer' }}>
                                     <TableCell>
                                       <Stack direction="row" spacing={1.5} sx={{alignItems: 'center'}}>
-                                        <Box
-                                          component="img"
-                                          src={book.coverUrl || '/images/cover-fiction.jpg'}
-                                          alt={book.title}
-                                          loading="lazy"
-                                          onError={onCoverImageError(book.category)}
-                                          sx={{ width: 34, height: 46, borderRadius: 1, objectFit: 'cover' }}
-                                        />
+                                        <Box sx={{ width: 34, height: 46, borderRadius: 1, overflow: 'hidden', flexShrink: 0, bgcolor: 'action.hover' }}>
+                                          <BookCover src={book.coverUrl} alt={book.title} category={book.category} size="sm" />
+                                        </Box>
                                         <Box>
                                           <Typography variant="body2" sx={{ fontWeight: 700 }}>{book.title}</Typography>
                                           <Typography variant="caption" color="text.secondary">{book.author}</Typography>
@@ -2037,6 +2129,8 @@ export default function App() {
               sx={{
                 mt: 5,
                 pt: 2.5,
+                pb: 1.5,
+                pr: { xs: 0, sm: 9 },
                 borderTop: 1,
                 borderColor: 'divider',
                 display: 'flex',

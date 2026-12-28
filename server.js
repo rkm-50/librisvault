@@ -15,6 +15,9 @@ import {
   MAX_RENEWALS,
   DEFAULT_SETTINGS,
   INITIAL_BOOKS,
+  INITIAL_ROOMS,
+  INITIAL_DIGITAL_RESOURCES,
+  ROOM_SLOTS,
   BUNDLED_BOOKS,
   BUNDLED_BOOKS_MAP,
   CURATED_COVERS,
@@ -77,10 +80,15 @@ export function createApp(deps = {}) {
   let catalogSeeded = false;
   async function ensureCatalogSeeded() {
     if (catalogSeeded) return;
-    const snap = await adminDb.collection('books').limit(1).get();
-    if (snap.empty) {
-      const batch = adminDb.batch();
-      const now = Timestamp.now();
+    const [booksSnap, roomsSnap, digSnap] = await Promise.all([
+      adminDb.collection('books').limit(1).get(),
+      adminDb.collection('rooms').limit(1).get(),
+      adminDb.collection('digital_resources').limit(1).get(),
+    ]);
+    const batch = adminDb.batch();
+    const now = Timestamp.now();
+    let hasWrites = false;
+    if (booksSnap.empty) {
       for (const b of INITIAL_BOOKS) {
         batch.set(adminDb.collection('books').doc(b.id), {
           ...b,
@@ -90,8 +98,25 @@ export function createApp(deps = {}) {
           updatedAt: now,
         });
       }
-      await batch.commit();
+      hasWrites = true;
     }
+    if (roomsSnap.empty) {
+      for (const room of INITIAL_ROOMS) {
+        batch.set(adminDb.collection('rooms').doc(room.id), room);
+      }
+      hasWrites = true;
+    }
+    if (digSnap.empty) {
+      for (const res of INITIAL_DIGITAL_RESOURCES) {
+        batch.set(adminDb.collection('digital_resources').doc(res.id), {
+          ...res,
+          createdAt: now,
+          updatedAt: now,
+        });
+      }
+      hasWrites = true;
+    }
+    if (hasWrites) await batch.commit();
     catalogSeeded = true;
   }
 

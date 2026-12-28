@@ -144,12 +144,9 @@ export default function RequestsView({ user, isAdmin, onSignIn, onNotify }) {
         <Paper variant="outlined" sx={{ p: 6, textAlign: 'center', borderRadius: 4 }}>
           <LightbulbOutlinedIcon color="secondary" sx={{ fontSize: 40, mb: 1 }} />
           <Typography variant="h5" sx={{ mb: 0.75 }}>No book suggestions yet</Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 2.5 }}>
-            Be the first to recommend a book for the next library order.
+          <Typography variant="body2" color="text.secondary">
+            Be the first to recommend a book for the next library order using the button above.
           </Typography>
-          <Button variant="contained" onClick={() => (user ? setShowModal(true) : onSignIn())}>
-            Suggest a Book
-          </Button>
         </Paper>
       ) : (
         <Paper variant="outlined">
