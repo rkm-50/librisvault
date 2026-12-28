@@ -78,8 +78,16 @@ export default function StudyRoomsView({ user, isAdmin, onSignIn, onNotify }) {
     }
   }
 
-  async function handleCancel(bookingId, label) {
-    if (!window.confirm(`Cancel reservation for ${label}?`)) return;
+  const [cancelTarget, setCancelTarget] = useState(null);
+
+  function handleCancel(bookingId, label) {
+    setCancelTarget({ bookingId, label });
+  }
+
+  async function confirmCancelBooking() {
+    if (!cancelTarget) return;
+    const { bookingId } = cancelTarget;
+    setCancelTarget(null);
     setBusy(true);
     try {
       await api.cancelRoomBooking(bookingId);
@@ -260,6 +268,21 @@ export default function StudyRoomsView({ user, isAdmin, onSignIn, onNotify }) {
             </Button>
           </DialogActions>
         </form>
+      </Dialog>
+
+      <Dialog open={Boolean(cancelTarget)} onClose={() => setCancelTarget(null)} maxWidth="xs" fullWidth>
+        <DialogTitle>Cancel Reservation?</DialogTitle>
+        <DialogContent>
+          <Typography variant="body2" color="text.secondary">
+            Cancel this study room booking for {cancelTarget?.roomName || 'this room'}?
+          </Typography>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, py: 2 }}>
+          <Button onClick={() => setCancelTarget(null)}>Keep Booking</Button>
+          <Button onClick={confirmCancelBooking} color="error" variant="contained" disabled={busy}>
+            {busy ? 'Cancelling…' : 'Cancel Booking'}
+          </Button>
+        </DialogActions>
       </Dialog>
     </Stack>
   );

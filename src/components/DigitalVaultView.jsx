@@ -107,8 +107,16 @@ export default function DigitalVaultView({ isAdmin, onNotify }) {
     }
   }
 
-  async function handleDelete(res) {
-    if (!window.confirm(`Remove "${res.title}" from Digital Vault?`)) return;
+  const [deleteTarget, setDeleteTarget] = useState(null);
+
+  function handleDelete(res) {
+    setDeleteTarget(res);
+  }
+
+  async function confirmDeleteResource() {
+    if (!deleteTarget) return;
+    const res = deleteTarget;
+    setDeleteTarget(null);
     try {
       await api.deleteDigitalResource(res.id);
       onNotify?.('Resource removed.');
@@ -251,6 +259,21 @@ export default function DigitalVaultView({ isAdmin, onNotify }) {
             <Button type="submit" variant="contained" disabled={saving}>{saving ? 'Adding…' : 'Add Resource'}</Button>
           </DialogActions>
         </form>
+      </Dialog>
+
+      <Dialog open={Boolean(deleteTarget)} onClose={() => setDeleteTarget(null)} maxWidth="xs" fullWidth>
+        <DialogTitle>Delete Digital Resource?</DialogTitle>
+        <DialogContent>
+          <Typography variant="body2" color="text.secondary">
+            Permanently remove {deleteTarget?.title ? `"${deleteTarget.title}"` : 'this resource'} from the Digital Vault?
+          </Typography>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, py: 2 }}>
+          <Button onClick={() => setDeleteTarget(null)}>Cancel</Button>
+          <Button onClick={confirmDeleteResource} color="error" variant="contained" disabled={saving}>
+            {saving ? 'Deleting…' : 'Delete'}
+          </Button>
+        </DialogActions>
       </Dialog>
     </Stack>
   );

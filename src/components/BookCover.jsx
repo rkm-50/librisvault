@@ -89,6 +89,14 @@ export default function BookCover({
     }
     let cancelled = false;
     let slotAcquired = false;
+    let released = false;
+    let img = null;
+    const releaseOnce = () => {
+      if (!released && slotAcquired) {
+        released = true;
+        releaseSlot();
+      }
+    };
 
     acquireSlot().then(() => {
       if (cancelled) {
@@ -96,10 +104,10 @@ export default function BookCover({
         return;
       }
       slotAcquired = true;
-      const img = new Image();
+      img = new Image();
       img.decoding = 'async';
       img.onload = () => {
-        releaseSlot();
+        releaseOnce();
         loadedUrls.add(targetUrl);
         if (!cancelled) {
           setActiveSrc(targetUrl);
@@ -107,7 +115,7 @@ export default function BookCover({
         }
       };
       img.onerror = () => {
-        releaseSlot();
+        releaseOnce();
         failedUrls.add(targetUrl);
         if (!cancelled) {
           setActiveSrc('');
@@ -119,9 +127,11 @@ export default function BookCover({
 
     return () => {
       cancelled = true;
-      if (slotAcquired) {
-        // Slot will be released by onload/onerror or if never started
+      if (img) {
+        img.onload = null;
+        img.onerror = null;
       }
+      releaseOnce();
     };
   }, [inView, isExternal, targetUrl]);
 

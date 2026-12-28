@@ -101,8 +101,16 @@ export default function RequestsView({ user, isAdmin, onSignIn, onNotify }) {
     }
   }
 
-  async function handleDelete(item) {
-    if (!window.confirm(`Remove suggestion for "${item.title}"?`)) return;
+  const [deleteTarget, setDeleteTarget] = useState(null);
+
+  function handleDelete(item) {
+    setDeleteTarget(item);
+  }
+
+  async function confirmDeleteRequest() {
+    if (!deleteTarget) return;
+    const item = deleteTarget;
+    setDeleteTarget(null);
     try {
       await api.deleteRequest(item.id);
       setItems((prev) => prev.filter((r) => r.id !== item.id));
@@ -226,6 +234,21 @@ export default function RequestsView({ user, isAdmin, onSignIn, onNotify }) {
             <Button type="submit" variant="contained" disabled={saving}>{saving ? 'Submitting…' : 'Submit Suggestion'}</Button>
           </DialogActions>
         </form>
+      </Dialog>
+
+      <Dialog open={Boolean(deleteTarget)} onClose={() => setDeleteTarget(null)} maxWidth="xs" fullWidth>
+        <DialogTitle>Delete Suggestion?</DialogTitle>
+        <DialogContent>
+          <Typography variant="body2" color="text.secondary">
+            Remove {deleteTarget?.title ? `"${deleteTarget.title}"` : 'this suggestion'} from the acquisition queue?
+          </Typography>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, py: 2 }}>
+          <Button onClick={() => setDeleteTarget(null)}>Cancel</Button>
+          <Button onClick={confirmDeleteRequest} color="error" variant="contained" disabled={saving}>
+            {saving ? 'Deleting…' : 'Delete'}
+          </Button>
+        </DialogActions>
       </Dialog>
     </Stack>
   );

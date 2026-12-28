@@ -48,6 +48,10 @@ import {
   Fab,
   Alert,
   Link,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
   useMediaQuery,
 } from '@mui/material';
 import MenuBookIcon from '@mui/icons-material/MenuBook';
@@ -739,13 +743,21 @@ export default function App() {
     return res;
   }
 
-  async function handleDeleteBook(book) {
-    if (!window.confirm(`Remove "${book.title}" from the catalog?`)) return;
+  const [deleteBookTarget, setDeleteBookTarget] = useState(null);
+
+  function handleDeleteBook(book) {
+    setDeleteBookTarget(book);
+  }
+
+  async function confirmDeleteBook() {
+    if (!deleteBookTarget) return;
+    const book = deleteBookTarget;
+    setDeleteBookTarget(null);
     try {
       await api.deleteBook(book.id);
       setSelectedBook(null);
       notify(`Deleted "${book.title}"`);
-      if (isAdmin) refreshAdminOverview();
+      if (isStaff) refreshAdminOverview();
     } catch (err) {
       notify(err.message, 'error');
     }
@@ -1795,7 +1807,7 @@ export default function App() {
                 loans={loans}
                 members={adminOverview?.members || []}
                 user={user}
-                isAdmin={isAdmin}
+                isAdmin={isStaff}
                 settings={settings}
                 onSignIn={ensureSignedIn}
                 onBatchCheckout={handleBatchCheckout}
@@ -1807,7 +1819,7 @@ export default function App() {
             {activeTab === 'loans' && (
               <LoansView
                 loans={loans}
-                isAdmin={isAdmin}
+                isAdmin={isStaff}
                 user={user}
                 finePerDay={settings?.finePerDay || 10}
                 loanDurationDays={settings?.loanDurationDays || 14}
@@ -1822,13 +1834,13 @@ export default function App() {
             )}
 
             {activeTab === 'rooms' && (
-              <StudyRoomsView user={user} isAdmin={isAdmin} onSignIn={ensureSignedIn} onNotify={notify} />
+              <StudyRoomsView user={user} isAdmin={isStaff} onSignIn={ensureSignedIn} onNotify={notify} />
             )}
 
-            {activeTab === 'digital' && <DigitalVaultView isAdmin={isAdmin} onNotify={notify} />}
+            {activeTab === 'digital' && <DigitalVaultView isAdmin={isStaff} onNotify={notify} />}
 
             {activeTab === 'requests' && (
-              <RequestsView user={user} isAdmin={isAdmin} onSignIn={ensureSignedIn} onNotify={notify} />
+              <RequestsView user={user} isAdmin={isStaff} onSignIn={ensureSignedIn} onNotify={notify} />
             )}
 
             {activeTab === 'holds' && (
@@ -2051,7 +2063,7 @@ export default function App() {
         <BookDetailDrawer
           book={selectedBook}
           user={user}
-          isAdmin={isAdmin}
+          isAdmin={isStaff}
           isBookmarked={bookmarkMap.has(selectedBook.id)}
           isInCart={cartIdSet.has(selectedBook.id)}
           members={adminOverview?.members || []}
@@ -2170,6 +2182,21 @@ export default function App() {
           maxActiveLoans={settings?.maxActiveLoans}
         />
       )}
+
+      <Dialog open={Boolean(deleteBookTarget)} onClose={() => setDeleteBookTarget(null)} maxWidth="xs" fullWidth>
+        <DialogTitle>Remove Book from Catalog?</DialogTitle>
+        <DialogContent>
+          <Typography variant="body2" color="text.secondary">
+            Remove {deleteBookTarget?.title ? `"${deleteBookTarget.title}"` : 'this book'} permanently from the catalog? Active loans must be returned first.
+          </Typography>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, py: 2 }}>
+          <Button onClick={() => setDeleteBookTarget(null)}>Cancel</Button>
+          <Button onClick={confirmDeleteBook} color="error" variant="contained">
+            Remove Book
+          </Button>
+        </DialogActions>
+      </Dialog>
 
       {isOffline && (
         <Alert severity="warning" variant="filled" sx={{ position: 'fixed', bottom: 16, left: '50%', transform: 'translateX(-50%)', zIndex: 1400 }}>
