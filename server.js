@@ -2249,6 +2249,7 @@ app.post('/api/loans/:id/return', requireAuth, async (req, res) => {
 app.post('/api/loans/:id/renew', requireAuth, async (req, res) => {
   try {
     const loanId = cleanString(req.params.id, 128);
+    if (!loanId) return res.status(400).json({ error: 'Invalid loan ID' });
     const loanRef = adminDb.collection('loans').doc(loanId);
 
     const outcome = await adminDb.runTransaction(async (tx) => {
@@ -2269,25 +2270,60 @@ app.post('/api/loans/:id/renew', requireAuth, async (req, res) => {
         error.status = 409;
         throw error;
       }
-      if (loan.dueDate.toMillis() < Date.now()) {
+      if (loan.status !== 'issued') {
+        const error = new Error('Only active issued books can be renewed');
+        error.status = 409;
+        throw error;
+      }
+
+      const rawDue = loan.dueDate;
+      const dueMs =
+        typeof rawDue?.toMillis === 'function'
+          ? rawDue.toMillis()
+          : rawDue
+            ? new Date(rawDue).getTime()
+            : NaN;
+      if (!Number.isFinite(dueMs)) {
+        const error = new Error('Invalid loan due date; please ask the library desk to check this loan.');
+        error.status = 409;
+        throw error;
+      }
+
+      const nowMs = Date.now();
+      if (dueMs < nowMs) {
         const error = new Error('Overdue books must be returned before borrowing again');
         error.status = 409;
         throw error;
       }
-      if (Number(loan.renewCount || 0) >= MAX_RENEWALS) {
+
+      const hasUnpaidBalance =
+        (Number(loan.fineAmount || 0) > 0 || Number(loan.checkoutFeeDue || 0) > 0) &&
+        loan.finePaid !== true;
+      if (hasUnpaidBalance) {
+        const error = new Error('Please settle unpaid reading fees or fines before renewing this loan.');
+        error.status = 409;
+        throw error;
+      }
+
+      const currentRenewCount = Math.max(0, Number(loan.renewCount || 0));
+      if (currentRenewCount >= MAX_RENEWALS) {
         const error = new Error(`Maximum renewal limit (${MAX_RENEWALS}) reached`);
         error.status = 409;
         throw error;
       }
 
-      const waitingSnap = await tx.get(
+      const activeHoldsSnap = await tx.get(
         adminDb
           .collection('reservations')
           .where('bookId', '==', loan.bookId)
-          .where('status', '==', 'waiting')
-          .limit(1)
+          .where('status', 'in', ['waiting', 'ready'])
+          .limit(5)
       );
-      if (!waitingSnap.empty) {
+      const otherMemberHolding = activeHoldsSnap.docs.some((d) => {
+        const r = d.data();
+        return r && r.userUid !== loan.borrowerUid;
+      });
+      if (otherMemberHolding) {
         const error = new Error('Cannot renew: another student is waiting in the reservation queue for this title.');
         error.status = 409;
         throw error;
@@ -2295,11 +2331,13 @@ app.post('/api/loans/:id/renew', requireAuth, async (req, res) => {
 
       const now = Timestamp.now();
       const newDue = Timestamp.fromMillis(
-        loan.dueDate.toMillis() + RENEW_DURATION_DAYS * 24 * 60 * 60 * 1000
+        dueMs + RENEW_DURATION_DAYS * 24 * 60 * 60 * 1000
       );
+      const nextRenewCount = currentRenewCount + 1;
       tx.update(loanRef, {
         dueDate: newDue,
-        renewCount: FieldValue.increment(1),
+        renewCount: nextRenewCount,
+        status: 'issued',
         updatedAt: now,
       });
 
@@ -2307,7 +2345,8 @@ app.post('/api/loans/:id/renew', requireAuth, async (req, res) => {
         loanId,
         bookTitle: loan.bookTitle,
         newDueDate: serializeTs(newDue),
-        renewCount: Number(loan.renewCount || 0) + 1,
+        renewCount: nextRenewCount,
+        renewDurationDays: RENEW_DURATION_DAYS,
       };
     });
 
@@ -2317,7 +2356,7 @@ app.post('/api/loans/:id/renew', requireAuth, async (req, res) => {
       action: 'LOAN_RENEWED',
       entityType: 'loan',
       entityId: outcome.loanId,
-      summary: `Renewed "${outcome.bookTitle}" (renewal #${outcome.renewCount})`,
+      summary: `Renewed "${outcome.bookTitle}" (renewal #${outcome.renewCount}/${MAX_RENEWALS})`,
     });
 
     res.json({ ok: true, ...outcome });

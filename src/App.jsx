@@ -907,9 +907,25 @@ export default function App() {
 
   async function handleRenewLoan(loan) {
     try {
-      await api.renewLoan(loan.id);
-      notify(`Renewed "${loan.bookTitle}" for 7 more days.`);
-      if (!auth.currentUser) refreshMemberState();
+      const res = await api.renewLoan(loan.id);
+      if (res?.newDueDate) {
+        setLoans((prev) =>
+          prev.map((l) =>
+            l.id === loan.id
+              ? { ...l, dueDate: res.newDueDate, renewCount: res.renewCount ?? Number(l.renewCount || 0) + 1, status: 'issued' }
+              : l
+          )
+        );
+      }
+      const dueLabel = res?.newDueDate
+        ? new Date(res.newDueDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+        : '';
+      notify(
+        dueLabel
+          ? `Renewed "${loan.bookTitle}" until ${dueLabel} (${res.renewCount}/2).`
+          : `Renewed "${loan.bookTitle}" for 7 more days.`
+      );
+      syncAfterMutation();
     } catch (err) {
       notify(err.message, 'error');
     }

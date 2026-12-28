@@ -236,8 +236,8 @@ export default function LoansView({
                       <Typography variant="body2" color={loan.effectiveStatus === 'overdue' ? 'error' : 'text.primary'} sx={{ fontWeight: loan.effectiveStatus === 'overdue' ? 700 : 500 }}>
                         {formatDate(loan.dueDate)}
                       </Typography>
-                      {loan.renewCount > 0 && (
-                        <Typography variant="caption" color="text.secondary">Renewed {loan.renewCount}/2</Typography>
+                      {Number(loan.renewCount || 0) > 0 && (
+                        <Typography variant="caption" color="text.secondary">Renewed {Number(loan.renewCount || 0)}/2</Typography>
                       )}
                     </TableCell>
                     <TableCell>
@@ -271,8 +271,15 @@ export default function LoansView({
                     </TableCell>
                     <TableCell align="right">
                       <Stack direction="row" spacing={0.75}   useFlexGap sx={{justifyContent: 'flex-end', flexWrap: 'wrap'}}>
-                        {loan.effectiveStatus === 'issued' && loan.renewCount < 2 && (
-                          <Button size="small" variant="outlined" startIcon={<EventRepeatIcon />} disabled={isBusy} onClick={() => runRow(loan.id, () => onRenew(loan))}>
+                        {loan.effectiveStatus === 'issued' && Number(loan.renewCount || 0) < 2 && (
+                          <Button
+                            size="small"
+                            variant="outlined"
+                            startIcon={<EventRepeatIcon />}
+                            disabled={isBusy || (loan.effectiveFine > 0 && !loan.finePaid)}
+                            title={loan.effectiveFine > 0 && !loan.finePaid ? 'Settle unpaid fee/fine before renewing' : 'Extend due date by 7 days'}
+                            onClick={() => runRow(loan.id, () => onRenew(loan))}
+                          >
                             Renew
                           </Button>
                         )}

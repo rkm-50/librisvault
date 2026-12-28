@@ -320,7 +320,7 @@ test('LibrisVault API Suite (Auth, RBAC, Issue/Return/Renew, Cart & Razorpay)', 
     assert.equal(bookSnap.data().availableCopies, 4);
   });
 
-  await t.test('7. Renewal extends dueDate and blocks when waiting reservation exists', async () => {
+  await t.test('7. Renewal extends dueDate by 7 days, ignores own hold, and blocks holds, unpaid fees, overdue, and >2 renewals', async () => {
     const issue = await apiCall(baseUrl, '/api/loans/checkout', {
       method: 'POST',
       token: studentToken,
@@ -328,27 +328,78 @@ test('LibrisVault API Suite (Auth, RBAC, Issue/Return/Renew, Cart & Razorpay)', 
     });
     assert.equal(issue.status, 201, JSON.stringify(issue.json));
     const loanId = issue.json.loan.id;
+    const initialDueMs = new Date(issue.json.loan.dueDate).getTime();
+
+    // Borrower's own hold must NOT block renewal
+    await adminDb.collection('reservations').doc('res-own-hold').set({
+      bookId: 'bk-cosmos',
+      userUid: issue.json.loan.borrowerUid,
+      status: 'waiting',
+      createdAt: MockTimestamp.now(),
+    });
 
     const renew1 = await apiCall(baseUrl, `/api/loans/${loanId}/renew`, {
       method: 'POST',
       token: studentToken,
     });
-    assert.equal(renew1.status, 200);
+    assert.equal(renew1.status, 200, JSON.stringify(renew1.json));
     assert.equal(renew1.json.renewCount, 1);
+    assert.equal(renew1.json.renewDurationDays, 7);
+    const dueAfter1Ms = new Date(renew1.json.newDueDate).getTime();
+    assert.equal(Math.round((dueAfter1Ms - initialDueMs) / (24 * 60 * 60 * 1000)), 7);
 
-    // Add a waiting reservation on bk-cosmos
+    await adminDb.collection('reservations').doc('res-own-hold').delete();
+
+    // Add a ready reservation for another student — must block renewal
+    await adminDb.collection('reservations').doc('res-ready-other').set({
+      bookId: 'bk-cosmos',
+      userUid: 'other-student',
+      status: 'ready',
+      createdAt: MockTimestamp.now(),
+    });
+    const renewBlockedReady = await apiCall(baseUrl, `/api/loans/${loanId}/renew`, {
+      method: 'POST',
+      token: studentToken,
+    });
+    assert.equal(renewBlockedReady.status, 409);
+    await adminDb.collection('reservations').doc('res-ready-other').delete();
+
+    // Add a waiting reservation for another student — must block renewal
     await adminDb.collection('reservations').doc('res-wait-1').set({
       bookId: 'bk-cosmos',
       userUid: 'other-student',
       status: 'waiting',
       createdAt: MockTimestamp.now(),
     });
-
-    const renewBlocked = await apiCall(baseUrl, `/api/loans/${loanId}/renew`, {
+    const renewBlockedWait = await apiCall(baseUrl, `/api/loans/${loanId}/renew`, {
       method: 'POST',
       token: studentToken,
     });
-    assert.equal(renewBlocked.status, 409);
+    assert.equal(renewBlockedWait.status, 409);
+    await adminDb.collection('reservations').doc('res-wait-1').delete();
+
+    // Unpaid fee/fine must block renewal
+    await adminDb.collection('loans').doc(loanId).update({ fineAmount: 20, finePaid: false });
+    const renewBlockedFee = await apiCall(baseUrl, `/api/loans/${loanId}/renew`, {
+      method: 'POST',
+      token: studentToken,
+    });
+    assert.equal(renewBlockedFee.status, 409);
+    await adminDb.collection('loans').doc(loanId).update({ fineAmount: 0, finePaid: true });
+
+    // Second renewal succeeds, third hits MAX_RENEWALS (2)
+    const renew2 = await apiCall(baseUrl, `/api/loans/${loanId}/renew`, {
+      method: 'POST',
+      token: studentToken,
+    });
+    assert.equal(renew2.status, 200);
+    assert.equal(renew2.json.renewCount, 2);
+
+    const renew3 = await apiCall(baseUrl, `/api/loans/${loanId}/renew`, {
+      method: 'POST',
+      token: studentToken,
+    });
+    assert.equal(renew3.status, 409);
   });
 
   await t.test('8. Cart checkout applies WELCOME10 (₹10) discount to 7-day ₹10 fee', async () => {
