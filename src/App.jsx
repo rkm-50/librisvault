@@ -1851,7 +1851,7 @@ export default function App() {
                                   <TableRow key={book.id} hover onClick={() => setSelectedBook(book)} sx={{ cursor: 'pointer' }}>
                                     <TableCell>
                                       <Stack direction="row" spacing={1.5} sx={{alignItems: 'center'}}>
-                                        <Box sx={{ width: 34, height: 46, borderRadius: 1, overflow: 'hidden', flexShrink: 0, bgcolor: 'action.hover' }}>
+                                        <Box sx={{ position: 'relative', width: 34, height: 46, borderRadius: 1, overflow: 'hidden', flexShrink: 0, bgcolor: 'action.hover' }}>
                                           <BookCover src={book.coverUrl} alt={book.title} category={book.category} size="sm" />
                                         </Box>
                                         <Box>
