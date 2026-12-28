@@ -775,7 +775,7 @@ function getRazorpayConfig() {
 app.get('/api/settings', requireAuth, async (req, res) => {
   try {
     await ensureCatalogSeeded();
-    const settings = await getLibrarySettings();
+    const settings = await getLibrarySettings(getLibraryId(req));
     const rzp = getRazorpayConfig();
     res.json({
       settings: {
@@ -862,7 +862,6 @@ app.post('/api/session/bootstrap', requireAuth, async (req, res) => {
   try {
     await ensureCatalogSeeded();
     const { uid, email, name, picture, isAdmin } = req.user;
-    const role = isAdmin ? 'admin' : 'member';
     const userRef = adminDb.collection('users').doc(uid);
     const privRef = adminDb.collection('users_private').doc(uid);
     const couponRef = adminDb.collection('coupons').doc(uid);
@@ -877,11 +876,12 @@ app.post('/api/session/bootstrap', requireAuth, async (req, res) => {
 
       let profile;
       if (!userSnap.exists) {
+        const initialRole = isAdmin ? 'admin' : 'student';
         profile = {
           uid,
           displayName: name,
           photoURL: isSafeUrl(picture) ? picture : '',
-          role,
+          role: initialRole,
           activeLoansCount: 0,
           totalBorrowed: 0,
           memberSince: now,
@@ -890,7 +890,12 @@ app.post('/api/session/bootstrap', requireAuth, async (req, res) => {
         tx.set(userRef, profile);
       } else {
         const existing = userSnap.data();
-        const updates = { role, updatedAt: now };
+        const preservedRole = isAdmin
+          ? 'admin'
+          : existing.role === 'librarian'
+            ? 'librarian'
+            : 'student';
+        const updates = { role: preservedRole, updatedAt: now };
         if (!existing.photoURL && picture && isSafeUrl(picture)) updates.photoURL = picture;
         tx.update(userRef, updates);
         profile = { ...existing, ...updates };
@@ -1382,17 +1387,17 @@ async function performCheckoutTransaction({ bookIds, targetUid, issuedByUid, dur
 // Single checkout (backwards-compatible)
 app.post('/api/loans/checkout', requireAuth, async (req, res) => {
   try {
-    const settings = await getLibrarySettings();
+    const settings = await getLibrarySettings(getLibraryId(req));
     const bookId = cleanString(req.body?.bookId, 128);
     if (!bookId) return res.status(400).json({ error: 'Book ID is required' });
     const notes = cleanString(req.body?.notes, 500);
     const customDaysRaw = Number(req.body?.durationDays);
     const durationDays =
-      req.user.isAdmin && Number.isFinite(customDaysRaw) && customDaysRaw >= 1 && customDaysRaw <= 90
+      req.user.isStaff && Number.isFinite(customDaysRaw) && customDaysRaw >= 1 && customDaysRaw <= 90
         ? Math.floor(customDaysRaw)
         : settings.loanDurationDays;
     const targetUid =
-      req.user.isAdmin && req.body?.borrowerUid
+      req.user.isStaff && req.body?.borrowerUid
         ? cleanString(req.body.borrowerUid, 128)
         : req.user.uid;
 
@@ -1424,16 +1429,16 @@ app.post('/api/loans/checkout', requireAuth, async (req, res) => {
 // Batch checkout (modern circulation kiosk)
 app.post('/api/loans/batch-checkout', requireAuth, async (req, res) => {
   try {
-    const settings = await getLibrarySettings();
+    const settings = await getLibrarySettings(getLibraryId(req));
     const bookIds = Array.isArray(req.body?.bookIds) ? req.body.bookIds : [];
     const notes = cleanString(req.body?.notes, 500);
     const customDaysRaw = Number(req.body?.durationDays);
     const durationDays =
-      req.user.isAdmin && Number.isFinite(customDaysRaw) && customDaysRaw >= 1 && customDaysRaw <= 90
+      req.user.isStaff && Number.isFinite(customDaysRaw) && customDaysRaw >= 1 && customDaysRaw <= 90
         ? Math.floor(customDaysRaw)
         : settings.loanDurationDays;
     const targetUid =
-      req.user.isAdmin && req.body?.borrowerUid
+      req.user.isStaff && req.body?.borrowerUid
         ? cleanString(req.body.borrowerUid, 128)
         : req.user.uid;
 
@@ -1486,7 +1491,7 @@ app.get('/api/coupons/me', requireAuth, async (req, res) => {
 
 app.post('/api/cart/checkout', requireAuth, async (req, res) => {
   try {
-    const settings = await getLibrarySettings();
+    const settings = await getLibrarySettings(getLibraryId(req));
     const rawIds = Array.isArray(req.body?.bookIds) ? req.body.bookIds : [];
     const uniqueBookIds = [...new Set(rawIds.map((id) => cleanString(id, 128)).filter(Boolean))];
     if (uniqueBookIds.length === 0 || uniqueBookIds.length > settings.maxActiveLoans) {
@@ -1544,6 +1549,16 @@ app.post('/api/cart/checkout', requireAuth, async (req, res) => {
       );
       const alreadyBorrowedIds = new Set(activeLoanSnap.docs.map((d) => d.data().bookId));
 
+      const readyResSnap = await tx.get(
+        adminDb.collection('reservations').where('status', '==', 'ready')
+      );
+      const readyByBook = new Map();
+      for (const rDoc of readyResSnap.docs) {
+        const r = rDoc.data();
+        if (!readyByBook.has(r.bookId)) readyByBook.set(r.bookId, []);
+        readyByBook.get(r.bookId).push({ id: rDoc.id, ref: rDoc.ref, userUid: r.userUid });
+      }
+
       const now = Timestamp.now();
       const dueDate = Timestamp.fromMillis(now.toMillis() + durationDays * 24 * 60 * 60 * 1000);
 
@@ -1576,7 +1591,8 @@ app.post('/api/cart/checkout', requireAuth, async (req, res) => {
           throw err;
         }
         const book = bSnap.data();
-        if (Number(book.availableCopies || 0) <= 0) {
+        const avail = Number(book.availableCopies || 0);
+        if (avail <= 0) {
           const err = new Error(`"${book.title}" is out of stock. Remove it from cart or place a hold.`);
           err.status = 409;
           throw err;
@@ -1585,6 +1601,16 @@ app.post('/api/cart/checkout', requireAuth, async (req, res) => {
           const err = new Error(`"${book.title}" is already checked out to your account.`);
           err.status = 409;
           throw err;
+        }
+        const readyHolds = readyByBook.get(bSnap.id) || [];
+        const borrowerHold = readyHolds.find((h) => h.userUid === req.user.uid);
+        if (readyHolds.length >= avail && !borrowerHold) {
+          const err = new Error(`"${book.title}" is currently held on reservation for another student.`);
+          err.status = 409;
+          throw err;
+        }
+        if (borrowerHold) {
+          tx.update(borrowerHold.ref, { status: 'fulfilled', updatedAt: now });
         }
 
         const loanRef = adminDb.collection('loans').doc();
@@ -1713,7 +1739,7 @@ app.post('/api/cart/checkout', requireAuth, async (req, res) => {
 // Apply WELCOME10 coupon balance toward any overdue fine / pending checkout fee
 app.post('/api/coupons/apply-fine', requireAuth, async (req, res) => {
   try {
-    const settings = await getLibrarySettings();
+    const settings = await getLibrarySettings(getLibraryId(req));
     const loanId = cleanString(req.body?.loanId, 128);
     if (!loanId) return res.status(400).json({ error: 'Loan ID is required.' });
 
@@ -1729,7 +1755,7 @@ app.post('/api/coupons/apply-fine', requireAuth, async (req, res) => {
         throw err;
       }
       const loan = loanSnap.data();
-      if (!req.user.isAdmin && loan.borrowerUid !== req.user.uid) {
+      if (!req.user.isStaff && loan.borrowerUid !== req.user.uid) {
         const err = new Error('Not authorized for this loan.');
         err.status = 403;
         throw err;
@@ -1826,7 +1852,7 @@ app.post('/api/coupons/apply-fine', requireAuth, async (req, res) => {
 // Enhanced Check-In / Return with condition inspection, dynamic fine rate, receipt, & hold promotion
 app.post('/api/loans/:id/return', requireAuth, async (req, res) => {
   try {
-    const settings = await getLibrarySettings();
+    const settings = await getLibrarySettings(getLibraryId(req));
     const loanId = cleanString(req.params.id, 128);
     const allowedConditions = new Set(['good', 'minor_wear', 'damaged', 'lost']);
     const rawCondition = cleanString(req.body?.condition, 20) || 'good';
@@ -1843,7 +1869,7 @@ app.post('/api/loans/:id/return', requireAuth, async (req, res) => {
         throw error;
       }
       const loan = loanSnap.data();
-      if (!req.user.isAdmin && loan.borrowerUid !== req.user.uid) {
+      if (!req.user.isStaff && loan.borrowerUid !== req.user.uid) {
         const error = new Error('Not authorized to check in this loan');
         error.status = 403;
         throw error;
@@ -2061,7 +2087,7 @@ app.post('/api/loans/:id/renew', requireAuth, async (req, res) => {
 // Member / Admin: Submit UPI UTR transaction reference for a fine (awaits librarian verification)
 app.post('/api/payments/upi-submit', requireAuth, async (req, res) => {
   try {
-    const settings = await getLibrarySettings();
+    const settings = await getLibrarySettings(getLibraryId(req));
     const loanId = cleanString(req.body?.loanId, 128);
     const utrRef = cleanString(req.body?.utrRef, 64).replace(/\s+/g, '').toUpperCase();
 
@@ -2083,7 +2109,7 @@ app.post('/api/payments/upi-submit', requireAuth, async (req, res) => {
         throw err;
       }
       const loan = snap.data();
-      if (!req.user.isAdmin && loan.borrowerUid !== req.user.uid) {
+      if (!req.user.isStaff && loan.borrowerUid !== req.user.uid) {
         const err = new Error('Not authorized to submit payment for this loan');
         err.status = 403;
         throw err;
@@ -2368,7 +2394,7 @@ app.post('/api/payments/razorpay/order', requireAuth, async (req, res) => {
         error: 'Razorpay keys are not configured yet. Please use the UPI QR option or set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET.',
       });
     }
-    const settings = await getLibrarySettings();
+    const settings = await getLibrarySettings(getLibraryId(req));
     const loanId = cleanString(req.body?.loanId, 128);
     if (!loanId) return res.status(400).json({ error: 'Loan ID is required.' });
 
@@ -2377,7 +2403,7 @@ app.post('/api/payments/razorpay/order', requireAuth, async (req, res) => {
     if (!loanSnap.exists) return res.status(404).json({ error: 'Loan not found.' });
     const loan = loanSnap.data();
 
-    if (!req.user.isAdmin && loan.borrowerUid !== req.user.uid) {
+    if (!req.user.isStaff && loan.borrowerUid !== req.user.uid) {
       return res.status(403).json({ error: 'Not authorized to pay fine for this loan.' });
     }
     if (loan.finePaid === true) {
@@ -2550,7 +2576,7 @@ app.post('/api/payments/razorpay/webhook', async (req, res) => {
 // Admin: Instant desk fine collection (Cash / Card / Verified UPI)
 app.post('/api/loans/:id/pay-fine', requireAuth, requireStaff, async (req, res) => {
   try {
-    const settings = await getLibrarySettings();
+    const settings = await getLibrarySettings(getLibraryId(req));
     const loanId = cleanString(req.params.id, 128);
     const methodRaw = cleanString(req.body?.method, 16) || 'cash';
     const method = ['cash', 'card', 'upi'].includes(methodRaw) ? methodRaw : 'cash';
@@ -2696,7 +2722,7 @@ app.post('/api/reservations/:id/cancel', requireAuth, async (req, res) => {
     const snap = await ref.get();
     if (!snap.exists) return res.status(404).json({ error: 'Hold request not found' });
     const data = snap.data();
-    if (!req.user.isAdmin && data.userUid !== req.user.uid) {
+    if (!req.user.isStaff && data.userUid !== req.user.uid) {
       return res.status(403).json({ error: 'Not authorized to cancel this hold' });
     }
     if (data.status === 'fulfilled' || data.status === 'cancelled') {
@@ -2720,7 +2746,7 @@ app.post('/api/reservations/:id/cancel', requireAuth, async (req, res) => {
 
 app.post('/api/reservations/:id/fulfill', requireAuth, async (req, res) => {
   try {
-    const settings = await getLibrarySettings();
+    const settings = await getLibrarySettings(getLibraryId(req));
     const resId = cleanString(req.params.id, 128);
     const resRef = adminDb.collection('reservations').doc(resId);
     const receiptCode = makeReceiptCode('OUT');
@@ -2733,7 +2759,7 @@ app.post('/api/reservations/:id/fulfill', requireAuth, async (req, res) => {
         throw error;
       }
       const hold = resSnap.data();
-      if (!req.user.isAdmin && hold.userUid !== req.user.uid) {
+      if (!req.user.isStaff && hold.userUid !== req.user.uid) {
         const error = new Error('Not authorized to claim this hold');
         error.status = 403;
         throw error;
@@ -2746,6 +2772,12 @@ app.post('/api/reservations/:id/fulfill', requireAuth, async (req, res) => {
 
       const bookRef = adminDb.collection('books').doc(hold.bookId);
       const userRef = adminDb.collection('users').doc(hold.userUid);
+      const activeLoanSnap = await tx.get(
+        adminDb
+          .collection('loans')
+          .where('borrowerUid', '==', hold.userUid)
+          .where('status', 'in', ['issued', 'overdue'])
+      );
       const [bookSnap, userSnap] = await Promise.all([tx.get(bookRef), tx.get(userRef)]);
       if (!bookSnap.exists) {
         const error = new Error('Book no longer exists');
@@ -2755,6 +2787,16 @@ app.post('/api/reservations/:id/fulfill', requireAuth, async (req, res) => {
       const book = bookSnap.data();
       if (Number(book.availableCopies || 0) <= 0) {
         const error = new Error('No copies are currently available');
+        error.status = 409;
+        throw error;
+      }
+      if (userSnap.exists && Number(userSnap.data().activeLoansCount || 0) >= settings.maxActiveLoans) {
+        const error = new Error(`Borrowing limit (${settings.maxActiveLoans} books) reached.`);
+        error.status = 409;
+        throw error;
+      }
+      if (activeLoanSnap.docs.some((d) => d.data().bookId === hold.bookId)) {
+        const error = new Error(`"${book.title}" is already checked out to this member.`);
         error.status = 409;
         throw error;
       }
@@ -3636,7 +3678,7 @@ app.delete('/api/reviews/:id', requireAuth, async (req, res) => {
         throw err;
       }
       const data = snap.data();
-      if (!req.user.isAdmin && data.userUid !== req.user.uid) {
+      if (!req.user.isStaff && data.userUid !== req.user.uid) {
         const err = new Error('Not authorized to delete this review');
         err.status = 403;
         throw err;
@@ -3760,7 +3802,7 @@ app.post('/api/rooms/:id/book', requireAuth, async (req, res) => {
         throw err;
       }
       const myActiveCount = myDaySnap.docs.filter((d) => d.data().status === 'confirmed').length;
-      if (!req.user.isAdmin && myActiveCount >= 2) {
+      if (!req.user.isStaff && myActiveCount >= 2) {
         const err = new Error('Daily limit reached: max 2 room reservations per day.');
         err.status = 409;
         throw err;
@@ -3806,7 +3848,7 @@ app.post('/api/room-bookings/:id/cancel', requireAuth, async (req, res) => {
     const snap = await ref.get();
     if (!snap.exists) return res.status(404).json({ error: 'Booking not found' });
     const data = snap.data();
-    if (!req.user.isAdmin && data.userUid !== req.user.uid) {
+    if (!req.user.isStaff && data.userUid !== req.user.uid) {
       return res.status(403).json({ error: 'Not authorized to cancel this booking' });
     }
     await ref.update({ status: 'cancelled', updatedAt: Timestamp.now() });
@@ -4038,7 +4080,7 @@ app.delete('/api/requests/:id', requireAuth, async (req, res) => {
     const snap = await ref.get();
     if (!snap.exists) return res.status(404).json({ error: 'Request not found' });
     const data = snap.data();
-    if (!req.user.isAdmin && data.requestedByUid !== req.user.uid) {
+    if (!req.user.isStaff && data.requestedByUid !== req.user.uid) {
       return res.status(403).json({ error: 'Not authorized to remove this request' });
     }
     await ref.delete();

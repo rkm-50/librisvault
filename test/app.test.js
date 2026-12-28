@@ -451,5 +451,67 @@ test('LibrisVault API Suite (Auth, RBAC, Issue/Return/Renew, Cart & Razorpay)', 
       else process.env.ADMIN_EMAIL = prevAdmin;
     }
   });
+
+  await t.test('12. Session bootstrap preserves librarian role and allows librarian desk return', async () => {
+    const libReg = await apiCall(baseUrl, '/api/auth/register', {
+      method: 'POST',
+      body: { name: 'Librarian Meena', email: 'librarian@librisvault.test', password: 'Password123!' },
+    });
+    assert.equal(libReg.status, 201);
+    const libUid = libReg.json.user.uid;
+    const libToken = libReg.json.token;
+
+    // Promote user to librarian
+    await adminDb.collection('users').doc(libUid).update({ role: 'librarian' });
+
+    // Session bootstrap must NOT overwrite librarian back to student/member
+    const boot = await apiCall(baseUrl, '/api/session/bootstrap', { method: 'POST', token: libToken });
+    assert.equal(boot.status, 200);
+    assert.equal(boot.json.profile.role, 'librarian');
+    assert.equal(boot.json.isStaff, true);
+
+    // Student checks out a book, librarian returns it at the desk
+    const out = await apiCall(baseUrl, '/api/loans/checkout', {
+      method: 'POST',
+      token: studentToken,
+      body: { bookId: 'bk-discovery-india' },
+    });
+    assert.equal(out.status, 201, JSON.stringify(out.json));
+
+    const libReturn = await apiCall(baseUrl, `/api/loans/${out.json.loan.id}/return`, {
+      method: 'POST',
+      token: libToken,
+      body: { condition: 'good' },
+    });
+    assert.equal(libReturn.status, 200, JSON.stringify(libReturn.json));
+  });
+
+  await t.test('13. Cart checkout cannot snatch a copy held on ready reservation for another student', async () => {
+    await adminDb.collection('books').doc('bk-meditations').set({
+      title: 'Meditations',
+      author: 'Marcus Aurelius',
+      isbn: '978-0812968255',
+      category: 'Philosophy',
+      shelfLocation: 'P-405',
+      totalCopies: 1,
+      availableCopies: 1,
+      borrowedCount: 0,
+    });
+    await adminDb.collection('reservations').doc('res-ready-lock').set({
+      bookId: 'bk-meditations',
+      bookTitle: 'Meditations',
+      userUid: 'other-waiting-student',
+      status: 'ready',
+      createdAt: MockTimestamp.now(),
+    });
+
+    const snatch = await apiCall(baseUrl, '/api/cart/checkout', {
+      method: 'POST',
+      token: studentToken,
+      body: { bookIds: ['bk-meditations'], durationDays: 7, applyCoupon: false },
+    });
+    assert.equal(snatch.status, 409);
+  });
 });
+
 
