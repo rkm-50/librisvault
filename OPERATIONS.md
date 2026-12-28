@@ -6,7 +6,7 @@
 - **GCP Project:** `funky-rainfall-q07pf` (region `asia-southeast1`)
 - **Cloud Run Service:** `librisvault` (`--max=1 --no-cpu-boost`)
 - **Database:** Firestore Enterprise `librisvault-db`
-- **Catalog:** 28 curated featured titles in Firestore + 996 verified popular Indian/global titles bundled in `data/top-indian-books-1000.json` (lazy-synced to Firestore on first borrow, hold, bookmark, review, or edit; gzipped & ETag cached).
+- **Catalog:** 28 curated featured titles in Firestore + 4,761 verified HD-cover (`-L.jpg`) titles bundled in `data/top-indian-books-1000.json` (lazy-synced to Firestore on first borrow, hold, bookmark, review, or edit; gzipped & ETag cached).
 
 ## 2. Razorpay Payment Gateway Setup (Optional — Direct UPI QR Works Without Keys)
 Once you have Razorpay API keys (Test or Live), set these 3 environment variables on Cloud Run:

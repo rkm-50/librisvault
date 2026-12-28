@@ -33,4 +33,10 @@ coverage/
 /.firebaserc
 /rkm-50/
 /librisvault/
-
+/docs/
+/.github/
+/README.md
+/CONTRIBUTING.md
+/SECURITY.md
+/CHANGELOG.md
+/LICENSE
