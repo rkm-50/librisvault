@@ -14,6 +14,9 @@ import {
   Alert,
   Divider,
   Link,
+  Accordion,
+  AccordionSummary,
+  AccordionDetails,
 } from '@mui/material';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutlined';
 import ApartmentIcon from '@mui/icons-material/Apartment';
@@ -27,6 +30,7 @@ import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import GroupOutlinedIcon from '@mui/icons-material/GroupOutlined';
 import TableChartOutlinedIcon from '@mui/icons-material/TableChartOutlined';
 import LanguageIcon from '@mui/icons-material/Language';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { api } from '../lib/api';
 
 const PLANS = [
@@ -520,6 +524,62 @@ export default function SaasLandingView({
               : isHi ? 'फ्री पायलट व डेमो बुक करें' : 'Request Free Pilot & Demo'}
           </Button>
         </Stack>
+      </Paper>
+
+      <Paper variant="outlined" sx={{ p: { xs: 2.5, sm: 4 }, borderRadius: 3 }}>
+        <Typography variant="h5" sx={{ fontFamily: "'Fraunces', Georgia, serif", fontWeight: 600, mb: 0.75 }}>
+          {isHi ? 'अक्सर पूछे जाने वाले प्रश्न (FAQ)' : 'Frequently Asked Questions'}
+        </Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 2.5 }}>
+          {isHi
+            ? 'लागू करने, पेमेंट, सुरक्षा और माइग्रेशन से जुड़े आम सवाल।'
+            : 'Quick answers about trials, billing, multi-branch isolation, payments, and data security.'}
+        </Typography>
+        {[
+          {
+            q: isHi ? 'क्या 14-दिन के ट्रायल के लिए कार्ड ज़रूरी है?' : 'Do we need a credit card for the 14-day free trial?',
+            a: isHi
+              ? 'नहीं। आप बिना किसी पेमेंट के पूरा पायलट सेटअप शुरू कर सकते हैं और पहले अपने स्टाफ व छात्रों से फीडबैक ले सकते हैं।'
+              : 'No card required. Start a full institutional pilot free for 14 days, test barcode check-in/out with your staff, and upgrade only when ready.',
+          },
+          {
+            q: isHi ? 'क्या हर कॉलेज/ब्रांच का डेटा अलग रहता है?' : 'Is each college or branch strictly isolated?',
+            a: isHi
+              ? 'हाँ। LibrisVault मल्टी-लाइब्रेरी सपोर्ट के साथ आता है जिसमें हर ब्रांच का अपना नाम, लोगो, UPI/Razorpay सेटिंग्स और रोल्स होते हैं।'
+              : 'Yes. Each tenant library has its own scoped branding, logo, fine policy, staff roles (Student, Librarian, Admin), and audit log history.',
+          },
+          {
+            q: isHi ? 'जुर्माने और फीस का पेमेंट कैसे होता है?' : 'How are library fines and reading fees verified?',
+            a: isHi
+              ? 'Razorpay (UPI, GPay, PhonePe, Cards, NetBanking) से HMAC-verified तुरंत रसीद बनती है। बिना गेटवे के भी डायरेक्ट UPI QR + 12-डिजिट UTR वेरिफिकेशन काम करता है।'
+              : 'Payments through Razorpay (UPI, PhonePe, GPay, Cards, NetBanking) are verified server-side via HMAC signatures and webhooks with automatic printable receipts. Direct UPI QR with 12-digit UTR reconciliation is also supported.',
+          },
+          {
+            q: isHi ? 'पुरानी किताबों और छात्रों की Excel/CSV लिस्ट कैसे इम्पोर्ट करें?' : 'Can we migrate our existing Excel/CSV catalog and members?',
+            a: isHi
+              ? 'हाँ। Admin Desk में बिल्ट-इन बल्क CSV इम्पोर्ट टूल है जिससे सैकड़ों किताबें और सदस्य मिनटों में अपलोड हो जाते हैं।'
+              : 'Yes. The Admin Desk includes a bulk CSV importer for both books and members, plus one-click CSV and full JSON backup exports anytime.',
+          },
+          {
+            q: isHi ? 'क्या यह DPDP Act 2023 और डेटा सुरक्षा नियमों का पालन करता है?' : 'How do you handle privacy and DPDP Act 2023 compliance?',
+            a: isHi
+              ? 'सदस्य किसी भी समय Profile में जाकर अपना पूरा डेटा JSON में डाउनलोड कर सकते हैं और अकाउंट डिलीट कर सकते हैं। पासवर्ड scrypt हैश के साथ सुरक्षित रहते हैं।'
+              : 'Members can self-export their personal data as JSON and permanently delete their account anytime under Profile → Privacy & Data Controls (after returning active books). Passwords are scrypt-hashed and protected with rate limiting and CSP/CSRF guards.',
+          },
+        ].map((item, idx) => (
+          <Accordion key={idx} disableGutters variant="outlined" sx={{ '&:before': { display: 'none' }, mb: 1, borderRadius: '8px !important' }}>
+            <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+              <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
+                {item.q}
+              </Typography>
+            </AccordionSummary>
+            <AccordionDetails sx={{ pt: 0 }}>
+              <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.6 }}>
+                {item.a}
+              </Typography>
+            </AccordionDetails>
+          </Accordion>
+        ))}
       </Paper>
     </Stack>
   );

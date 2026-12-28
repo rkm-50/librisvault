@@ -113,6 +113,27 @@ export const api = {
   bootstrapSession: () => request('/api/session/bootstrap', { method: 'POST' }),
   updateProfile: (data) =>
     request('/api/profile', { method: 'PUT', body: JSON.stringify(data) }),
+  exportMyData: async () => {
+    const headers = await getAuthHeaders();
+    const res = await fetch('/api/me/export', { method: 'GET', headers });
+    if (!res.ok) {
+      const payload = await res.json().catch(() => null);
+      throw new Error(payload?.error || `Export failed (${res.status})`);
+    }
+    const blob = await res.blob();
+    const dispo = res.headers.get('content-disposition') || '';
+    const match = dispo.match(/filename="([^"]+)"/);
+    const filename = match ? match[1] : `librisvault-my-data-${new Date().toISOString().slice(0, 10)}.json`;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+    return filename;
+  },
+  deleteMyAccount: (confirmText = 'DELETE') =>
+    request('/api/me/delete', { method: 'POST', body: JSON.stringify({ confirm: confirmText }) }),
   addBook: (data) =>
     request('/api/books', { method: 'POST', body: JSON.stringify(data) }),
   bulkImportBooks: (books) =>

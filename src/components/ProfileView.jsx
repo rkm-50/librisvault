@@ -11,6 +11,11 @@ import {
   Avatar,
   LinearProgress,
   Divider,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  Alert,
 } from '@mui/material';
 import BookmarksOutlinedIcon from '@mui/icons-material/BookmarksOutlined';
 import SaveOutlinedIcon from '@mui/icons-material/SaveOutlined';
@@ -21,6 +26,8 @@ import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import CheckIcon from '@mui/icons-material/Check';
 import ShoppingBagOutlinedIcon from '@mui/icons-material/ShoppingBagOutlined';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
+import DownloadOutlinedIcon from '@mui/icons-material/DownloadOutlined';
+import DeleteForeverOutlinedIcon from '@mui/icons-material/DeleteForeverOutlined';
 import { api, setSessionToken } from '../lib/api';
 
 export default function ProfileView({
@@ -35,6 +42,7 @@ export default function ProfileView({
   onSaveProfile,
   onOpenCart,
   onNotify,
+  onAccountDeleted,
 }) {
   const [form, setForm] = useState({ displayName: '', phone: '', address: '' });
   const [saving, setSaving] = useState(false);
@@ -43,6 +51,10 @@ export default function ProfileView({
   const [pwdForm, setPwdForm] = useState({ currentPassword: '', newPassword: '' });
   const [pwdSaving, setPwdSaving] = useState(false);
   const [phoneError, setPhoneError] = useState('');
+  const [exportingData, setExportingData] = useState(false);
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
+  const [deletingAccount, setDeletingAccount] = useState(false);
 
   const cardCode = privateProfile?.membershipCode || 'LV-NEW';
   const couponCode = coupon?.code || 'WELCOME10';
@@ -370,6 +382,93 @@ export default function ProfileView({
           </Stack>
         </Paper>
       )}
+
+      <Paper variant="outlined" sx={{ p: 3, borderColor: 'divider' }}>
+        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1.5 }}>
+          <VerifiedUserOutlinedIcon color="secondary" fontSize="small" />
+          <Typography variant="h6" sx={{ fontFamily: "'Fraunces', Georgia, serif" }}>
+            Privacy &amp; Data Controls (DPDP Act 2023)
+          </Typography>
+        </Stack>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+          Download a complete JSON copy of your library profile, loans, reservations, receipts, and reading list, or permanently delete your account once all active books are returned and fines are settled.
+        </Typography>
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ flexWrap: 'wrap' }}>
+          <Button
+            variant="outlined"
+            startIcon={<DownloadOutlinedIcon />}
+            disabled={exportingData}
+            onClick={async () => {
+              setExportingData(true);
+              try {
+                const file = await api.exportMyData();
+                onNotify?.(`Downloaded personal data export (${file}).`);
+              } catch (err) {
+                onNotify?.(err.message || 'Could not export data.', 'error');
+              } finally {
+                setExportingData(false);
+              }
+            }}
+          >
+            {exportingData ? 'Preparing Export…' : 'Download My Data (JSON)'}
+          </Button>
+          {!user?.isAdmin && (
+            <Button
+              variant="outlined"
+              color="error"
+              startIcon={<DeleteForeverOutlinedIcon />}
+              onClick={() => {
+                setDeleteConfirmText('');
+                setShowDeleteDialog(true);
+              }}
+            >
+              Delete My Account
+            </Button>
+          )}
+        </Stack>
+      </Paper>
+
+      <Dialog open={showDeleteDialog} onClose={() => setShowDeleteDialog(false)} maxWidth="xs" fullWidth>
+        <DialogTitle>Permanently Delete Account?</DialogTitle>
+        <DialogContent>
+          <Stack spacing={2} sx={{ pt: 0.5 }}>
+            <Alert severity="warning">
+              This permanently removes your login credentials, contact details, coupon balance, and reading list. Active borrowed books must be returned and fines paid first.
+            </Alert>
+            <TextField
+              label='Type "DELETE" to confirm'
+              size="small"
+              fullWidth
+              value={deleteConfirmText}
+              onChange={(e) => setDeleteConfirmText(e.target.value)}
+              placeholder="DELETE"
+            />
+          </Stack>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, py: 2 }}>
+          <Button onClick={() => setShowDeleteDialog(false)}>Cancel</Button>
+          <Button
+            color="error"
+            variant="contained"
+            disabled={deleteConfirmText.trim().toUpperCase() !== 'DELETE' || deletingAccount}
+            onClick={async () => {
+              setDeletingAccount(true);
+              try {
+                await api.deleteMyAccount('DELETE');
+                setShowDeleteDialog(false);
+                onNotify?.('Your account has been permanently deleted.');
+                await onAccountDeleted?.();
+              } catch (err) {
+                onNotify?.(err.message || 'Could not delete account.', 'error');
+              } finally {
+                setDeletingAccount(false);
+              }
+            }}
+          >
+            {deletingAccount ? 'Deleting…' : 'Confirm Delete'}
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Stack>
   );
 }

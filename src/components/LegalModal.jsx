@@ -36,7 +36,7 @@ export default function LegalModal({
       paragraphs: [
         'In accordance with India’s Digital Personal Data Protection (DPDP) Act 2023, LibrisVault collects and processes only the minimum personal data necessary for library membership and circulation: your name, email, member card ID, optional phone/address, loans, holds, and payment references.',
         'Your contact details and payment proofs (UTR / Razorpay transaction IDs) are accessible strictly to you and authorized library staff for fine reconciliation and due-date reminders.',
-        `Your Rights (Consent, Correction & Erasure): You may update or clear your optional phone and address anytime under Profile. To request data export or full account erasure, contact ${grievanceContact}.`,
+        `Your Rights (Consent, Correction & Erasure): You may update or clear your optional phone and address, download a full JSON copy of your personal data, or permanently delete your account anytime under Profile → Privacy & Data Controls. For additional requests, contact ${grievanceContact}.`,
       ],
     },
     terms: {
@@ -46,6 +46,15 @@ export default function LegalModal({
         `Each active member may borrow up to ${maxActiveLoans || 5} titles concurrently for a standard loan period of ${loanDurationDays || 14} days, with up to two 7-day renewals when no hold queue is waiting.`,
         `Overdue items accrue a late fee of ₹${finePerDay || 10} per day. Reported damaged or lost copies may be assessed replacement charges at the circulation desk.`,
         'Content & Cover Rights: Catalog bibliographic metadata and book covers are sourced for non-commercial educational discovery via the Open Library Covers/Search API (Internet Archive) or uploaded by authorized library administrators. E-Archives link strictly to open-access or institution-licensed materials.',
+      ],
+    },
+    aup: {
+      title: 'Acceptable Use Policy',
+      icon: <VerifiedUserOutlinedIcon color="secondary" />,
+      paragraphs: [
+        'Members and institutional staff agree to use LibrisVault solely for lawful educational, reading, and library circulation activities.',
+        'Prohibited activities include automated scraping, attempting to bypass role-based access controls or rate limits, submitting fraudulent payment/UTR references, uploading copyrighted material without license, or interfering with another campus tenant.',
+        `Violations may result in temporary suspension of borrowing privileges or institutional account termination. Report security vulnerabilities responsibly to ${grievanceContact}.`,
       ],
     },
     refund: {

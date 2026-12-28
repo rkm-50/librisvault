@@ -109,6 +109,7 @@ import LegalModal from './components/LegalModal';
 import AuthModal from './components/AuthModal';
 import CartDrawer from './components/CartDrawer';
 import SaasLandingView from './components/SaasLandingView';
+import CookieBanner from './components/CookieBanner';
 
 const CATEGORIES = ['All', 'Fiction', 'Science', 'History', 'Technology', 'Philosophy', 'Economics'];
 
@@ -2026,6 +2027,7 @@ export default function App() {
                 onSaveProfile={handleSaveProfile}
                 onOpenCart={() => setShowCart(true)}
                 onNotify={notify}
+                onAccountDeleted={handleSignOut}
               />
             )}
 
@@ -2051,6 +2053,7 @@ export default function App() {
                 <Link component="button" type="button" variant="caption" color="text.secondary" underline="hover" onClick={() => navigateTo('pricing')}>Plans &amp; Licensing</Link>
                 <Link component="button" type="button" variant="caption" color="text.secondary" underline="hover" onClick={() => setLegalSection('privacy')}>Privacy</Link>
                 <Link component="button" type="button" variant="caption" color="text.secondary" underline="hover" onClick={() => setLegalSection('terms')}>Borrowing Terms</Link>
+                <Link component="button" type="button" variant="caption" color="text.secondary" underline="hover" onClick={() => setLegalSection('aup')}>Acceptable Use</Link>
                 <Link component="button" type="button" variant="caption" color="text.secondary" underline="hover" onClick={() => setLegalSection('refund')}>Refund Policy</Link>
                 <Link component="button" type="button" variant="caption" color="text.secondary" underline="hover" onClick={() => setLegalSection('help')}>Help &amp; Support</Link>
               </Stack>
@@ -2197,6 +2200,8 @@ export default function App() {
           </Button>
         </DialogActions>
       </Dialog>
+
+      <CookieBanner onOpenPrivacy={() => setLegalSection('privacy')} />
 
       {isOffline && (
         <Alert severity="warning" variant="filled" sx={{ position: 'fixed', bottom: 16, left: '50%', transform: 'translateX(-50%)', zIndex: 1400 }}>

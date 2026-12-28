@@ -42,19 +42,24 @@ In **Overview & UPI → Due & Overdue Reminders**, every overdue loan, unpaid fi
   ```
   Writes `backups/librisvault-backup-<timestamp>.json` (excluded from Git and Cloud Run uploads).
 
-## 5. Health Check & Security Verification
+## 5. Health Check, Monitoring & Security Verification
 - **Health endpoint:** `GET https://librisvault.cloud.run/api/health`
-  Returns `status`, `uptimeSec`, `catalogTitles`, and ISO timestamp.
-- **Rate Limits:** Per-IP sliding window — `180 req/min` reads, `60 req/min` writes (`429` + `Retry-After`).
-- **Headers:** HSTS, `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options: nosniff`, `Permissions-Policy` (camera self, Razorpay payment origin), `COOP: same-origin-allow-popups`, `X-Request-Id`.
+  Returns `status`, `version`, `uptimeSec`, `memoryMb`, `catalogTitles`, and ISO timestamp.
+- **Error telemetry:** Admins can inspect the bounded 5xx ring buffer at `GET /api/admin/errors`. Set optional `ERROR_WEBHOOK_URL` (`https://...`) on Cloud Run to forward 5xx alerts to Slack/Discord/PagerDuty/Sentry relay.
+- **Rate Limits:** Per-IP sliding window (`trust proxy = 1`) — `180 req/min` reads, `60 req/min` writes, `15 req/min` auth, `5 req/min` SaaS inquiries (`429` + `Retry-After`).
+- **Headers & CSRF:** CSP (`default-src 'self'`, Razorpay, Firebase Auth, Open Library, Google Fonts), HSTS, `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options: nosniff`, `X-Permitted-Cross-Domain-Policies: none`, `Permissions-Policy` (camera self, Razorpay payment origin), `COOP: same-origin-allow-popups`, `X-Request-Id`, and cross-origin CSRF rejection on state-changing `/api/*` calls.
+- **DPDP Act 2023 Self-Service:** `GET /api/me/export` (JSON download excluding secrets) and `POST /api/me/delete` (blocks active loans/unpaid fines, erases credentials & private profile, anonymizes public profile).
+- **SEO & Discovery:** `public/robots.txt`, `public/sitemap.xml`, OpenGraph/Twitter meta tags, and JSON-LD `SoftwareApplication` schema in `index.html`.
 
 ## 6. Safe Redeploy Checklist (Starter Tier)
-1. `bun install && npm run build && node --check server.js`
+1. `bun install && npm test && npm run build && node --check server.js`
 2. `rm -rf node_modules bun.lock && bun install --production`
 3. Deploy keeping `--no-build --base-image=nodejs22 --run-upload --max=1 --no-cpu-boost`.
 
-## 7. Scaling Beyond Starter Tier
-When traffic grows past free Starter Tier limits, link a Cloud Billing account in Google Cloud Console to enable:
-- Cloud Run autoscaling (`--max=5+` / min instances)
-- Cloud Monitoring Uptime Check on `https://librisvault.cloud.run/api/health`
-- Scheduled Firestore PITR / Cloud Storage backups
+## 7. Scaling & Go-Live Checklist Beyond Starter Tier
+When launching to paying institutions, consider:
+- **Custom Domain & SSL:** Attach a dedicated `.in`/`.com` domain with managed HTTPS certificate.
+- **Staging vs. Production:** Run a separate `librisvault-staging` Cloud Run service & Firestore database for QA.
+- **Autoscaling & Uptime:** Link Cloud Billing to enable `--max=5+` / min instances, Cloud Monitoring Uptime Check on `/api/health`, and scheduled Firestore PITR / Cloud Storage backups.
+- **Transactional Email:** Add a provider (e.g., Resend / Postmark / SES) for automated welcome emails, payment receipts, and self-service password resets.
+- **GST Invoicing & Subscriptions:** Configure your GSTIN in Admin Settings and connect Razorpay Subscriptions / Billing for automated annual SaaS renewals & dunning.

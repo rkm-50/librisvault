@@ -512,6 +512,84 @@ test('LibrisVault API Suite (Auth, RBAC, Issue/Return/Renew, Cart & Razorpay)', 
     });
     assert.equal(snatch.status, 409);
   });
+
+  await t.test('14. Security headers (CSP, HSTS, nosniff) and CSRF Origin guard are enforced', async () => {
+    const res = await fetch(`${baseUrl}/api/health`);
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.equal(body.status, 'ok');
+    assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
+    assert.ok(res.headers.get('content-security-policy')?.includes("default-src 'self'"));
+    assert.ok(res.headers.get('strict-transport-security')?.includes('max-age='));
+
+    const csrfRes = await fetch(`${baseUrl}/api/profile`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: 'https://evil.example.com',
+        Authorization: `Bearer ${studentToken}`,
+      },
+      body: JSON.stringify({ displayName: 'Spoofed' }),
+    });
+    assert.equal(csrfRes.status, 403);
+  });
+
+  await t.test('15. DPDP data export returns member records without secrets', async () => {
+    const res = await apiCall(baseUrl, '/api/me/export', { token: studentToken });
+    assert.equal(res.status, 200, JSON.stringify(res.json));
+    assert.equal(res.json.service, 'LibrisVault');
+    assert.ok(res.json.account?.uid);
+    assert.equal(res.json.account?.password, undefined);
+    assert.equal(res.json.account?.hash, undefined);
+    assert.ok(Array.isArray(res.json.loans));
+  });
+
+  await t.test('16. DPDP account deletion blocks active loans and deletes cleanly once clear', async () => {
+    const reg = await apiCall(baseUrl, '/api/auth/register', {
+      method: 'POST',
+      body: { name: 'Temp Reader', email: 'temp.delete@librisvault.test', password: 'Password123!' },
+    });
+    assert.equal(reg.status, 201);
+    const tempToken = reg.json.token;
+
+    // Borrow a book so deletion must be blocked (409)
+    const out = await apiCall(baseUrl, '/api/loans/checkout', {
+      method: 'POST',
+      token: tempToken,
+      body: { bookId: 'bk-clean-arch' },
+    });
+    assert.equal(out.status, 201, JSON.stringify(out.json));
+
+    const blocked = await apiCall(baseUrl, '/api/me/delete', {
+      method: 'POST',
+      token: tempToken,
+      body: { confirm: 'DELETE' },
+    });
+    assert.equal(blocked.status, 409);
+
+    // Return the book, then delete account
+    const ret = await apiCall(baseUrl, `/api/loans/${out.json.loan.id}/return`, {
+      method: 'POST',
+      token: tempToken,
+      body: { condition: 'good' },
+    });
+    assert.equal(ret.status, 200);
+
+    const deleted = await apiCall(baseUrl, '/api/me/delete', {
+      method: 'POST',
+      token: tempToken,
+      body: { confirm: 'DELETE' },
+    });
+    assert.equal(deleted.status, 200);
+    assert.equal(deleted.json.ok, true);
+
+    // Old login must now fail
+    const loginAgain = await apiCall(baseUrl, '/api/auth/login', {
+      method: 'POST',
+      body: { email: 'temp.delete@librisvault.test', password: 'Password123!' },
+    });
+    assert.equal(loginAgain.status, 401);
+  });
 });
 
 

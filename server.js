@@ -333,8 +333,67 @@ app.use((req, res, next) => {
   res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   res.setHeader('Permissions-Policy', 'geolocation=(), microphone=(), payment=(self "https://checkout.razorpay.com"), camera=(self)');
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+  res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
+  res.setHeader(
+    'Content-Security-Policy',
+    [
+      "default-src 'self'",
+      "script-src 'self' 'unsafe-inline' https://checkout.razorpay.com https://apis.google.com https://www.gstatic.com",
+      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+      "font-src 'self' https://fonts.gstatic.com data:",
+      "img-src 'self' data: blob: https:",
+      "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://covers.openlibrary.org https://openlibrary.org https://api.razorpay.com https://lumberjack.razorpay.com https://*.razorpay.com wss://*.firebaseio.com",
+      "frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com https://*.firebaseapp.com https://accounts.google.com",
+      "object-src 'none'",
+      "base-uri 'self'",
+      "frame-ancestors 'self'",
+    ].join('; ')
+  );
   next();
 });
+
+// Defense-in-depth CSRF protection: reject cross-origin state-changing API calls
+app.use((req, res, next) => {
+  if (!req.path.startsWith('/api/')) return next();
+  if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') return next();
+  if (req.path === '/api/payments/razorpay/webhook') return next();
+  const origin = req.headers.origin;
+  if (!origin) return next();
+  try {
+    const originHost = new URL(origin).host.toLowerCase();
+    const requestHost = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim().toLowerCase();
+    if (requestHost && originHost !== requestHost) {
+      return res.status(403).json({ error: 'Cross-origin request blocked for security.' });
+    }
+  } catch {
+    return res.status(403).json({ error: 'Invalid Origin header.' });
+  }
+  return next();
+});
+
+// Bounded in-memory error ring buffer + optional webhook alerting for 5xx errors
+const recentServerErrors = [];
+const MAX_RECENT_ERRORS = 50;
+function recordServerError({ requestId, method, path: reqPath, status, message }) {
+  const entry = {
+    at: new Date().toISOString(),
+    requestId: requestId || 'sys',
+    method: method || 'GET',
+    path: String(reqPath || '').slice(0, 160),
+    status: Number(status || 500),
+    message: String(message || 'Unexpected error').slice(0, 240),
+  };
+  recentServerErrors.unshift(entry);
+  if (recentServerErrors.length > MAX_RECENT_ERRORS) recentServerErrors.length = MAX_RECENT_ERRORS;
+  const hookUrl = String(process.env.ERROR_WEBHOOK_URL || '').trim();
+  if (hookUrl && /^https:\/\//i.test(hookUrl) && entry.status >= 500) {
+    fetch(hookUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ service: 'librisvault', ...entry }),
+    }).catch(() => {});
+  }
+}
 
 // Lightweight per-IP sliding-window rate limiter (memory-bounded)
 const RATE_WINDOW_MS = 60 * 1000;
@@ -383,10 +442,16 @@ app.get('/api/health', (req, res) => {
   res.json({
     status: 'ok',
     service: 'librisvault',
+    version: '1.0.0',
     uptimeSec: Math.floor((Date.now() - SERVER_STARTED_AT) / 1000),
+    memoryMb: Math.round((process.memoryUsage().rss / (1024 * 1024)) * 10) / 10,
     catalogTitles: catalogCache ? catalogCache.books.length : BUNDLED_BOOKS.length,
     timestamp: new Date().toISOString(),
   });
+});
+
+app.get('/api/admin/errors', requireAuth, requireAdmin, (req, res) => {
+  res.json({ errors: recentServerErrors, count: recentServerErrors.length });
 });
 
 app.get('/api/catalog', async (req, res) => {
@@ -755,6 +820,135 @@ app.delete('/api/me/reading-list/:id', requireAuth, async (req, res) => {
   } catch (err) {
     console.error('DELETE /api/me/reading-list/:id failed:', err.message);
     res.status(500).json({ error: 'Unable to remove bookmark.' });
+  }
+});
+
+// DPDP Act 2023 / GDPR: Self-service personal data export (never includes password hashes)
+app.get('/api/me/export', requireAuth, async (req, res) => {
+  try {
+    const uid = req.user.uid;
+    const [pubSnap, privSnap, loansSnap, resSnap, paySnap, rlSnap, reqSnap, couponSnap] = await Promise.all([
+      adminDb.collection('users').doc(uid).get(),
+      adminDb.collection('users_private').doc(uid).get(),
+      adminDb.collection('loans').where('borrowerUid', '==', uid).get(),
+      adminDb.collection('reservations').where('userUid', '==', uid).get(),
+      adminDb.collection('payments').where('userUid', '==', uid).get(),
+      adminDb.collection('reading_list').where('ownerId', '==', uid).get(),
+      adminDb.collection('requests').where('requestedByUid', '==', uid).get(),
+      adminDb.collection('coupons').doc(uid).get(),
+    ]);
+
+    const exportBundle = {
+      exportedAt: new Date().toISOString(),
+      service: 'LibrisVault',
+      notice: 'Personal data export provided under the DPDP Act 2023. Password hashes and internal tokens are excluded.',
+      account: {
+        uid,
+        email: req.user.email || '',
+        authMode: req.user.authMode || 'google',
+        profile: pubSnap.exists ? pubSnap.data() : null,
+        privateContact: privSnap.exists ? privSnap.data() : null,
+      },
+      coupon: couponSnap.exists ? serializeCoupon(couponSnap.data(), uid) : null,
+      loans: loansSnap.docs.map((d) => ({ id: d.id, ...d.data() })),
+      reservations: resSnap.docs.map((d) => ({ id: d.id, ...d.data() })),
+      payments: paySnap.docs.map((d) => ({ id: d.id, ...d.data() })),
+      readingList: rlSnap.docs.map((d) => ({ id: d.id, ...d.data() })),
+      bookRequests: reqSnap.docs.map((d) => ({ id: d.id, ...d.data() })),
+    };
+
+    const filename = `librisvault-my-data-${new Date().toISOString().slice(0, 10)}.json`;
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.setHeader('Cache-Control', 'no-store');
+    res.send(JSON.stringify(exportBundle, null, 2));
+  } catch (err) {
+    console.error('GET /api/me/export failed:', err.message);
+    res.status(500).json({ error: 'Unable to export your personal data right now.' });
+  }
+});
+
+// DPDP Act 2023 / GDPR: Self-service account deletion (blocked if active loans or unpaid fines exist)
+app.post('/api/me/delete', requireAuth, async (req, res) => {
+  try {
+    if (String(req.body?.confirm || '').trim().toUpperCase() !== 'DELETE') {
+      return res.status(400).json({ error: 'Please type DELETE to confirm permanent account removal.' });
+    }
+    if (req.user.isAdmin) {
+      return res.status(403).json({ error: 'Primary administrator accounts cannot be self-deleted. Transfer admin ownership first.' });
+    }
+    const uid = req.user.uid;
+    const loansSnap = await adminDb.collection('loans').where('borrowerUid', '==', uid).get();
+    const activeLoans = loansSnap.docs.filter((d) => {
+      const st = d.data()?.status;
+      return st === 'issued' || st === 'overdue';
+    });
+    const unpaidFineLoans = loansSnap.docs.filter((d) => Number(d.data()?.fineAmount || 0) > 0 && d.data()?.finePaid !== true);
+    if (activeLoans.length > 0) {
+      return res.status(409).json({
+        error: `Please return your ${activeLoans.length} active borrowed book(s) before deleting your account.`,
+      });
+    }
+    if (unpaidFineLoans.length > 0) {
+      return res.status(409).json({
+        error: 'Please settle your unpaid library fines before deleting your account.',
+      });
+    }
+
+    const batch = adminDb.batch();
+    batch.delete(adminDb.collection('users_private').doc(uid));
+    batch.delete(adminDb.collection('coupons').doc(uid));
+    batch.set(
+      adminDb.collection('users').doc(uid),
+      {
+        displayName: 'Deleted Member',
+        photoURL: '',
+        role: 'student',
+        status: 'deleted',
+        deletedAt: Timestamp.now(),
+        updatedAt: Timestamp.now(),
+      },
+      { merge: true }
+    );
+
+    if (req.user.authMode === 'password' && req.user.email) {
+      batch.delete(adminDb.collection('auth_credentials').doc(emailKeyHash(req.user.email)));
+    }
+
+    const rlSnap = await adminDb.collection('reading_list').where('ownerId', '==', uid).get();
+    for (const d of rlSnap.docs) batch.delete(d.ref);
+
+    const resSnap = await adminDb.collection('reservations').where('userUid', '==', uid).get();
+    for (const d of resSnap.docs) {
+      if (d.data()?.status === 'waiting' || d.data()?.status === 'ready') {
+        batch.update(d.ref, { status: 'cancelled', updatedAt: Timestamp.now() });
+      }
+    }
+
+    await batch.commit();
+    invalidateUserRoleCache(uid);
+
+    if (req.user.authMode !== 'password' && adminAuth && typeof adminAuth.revokeRefreshTokens === 'function') {
+      try {
+        await adminAuth.revokeRefreshTokens(uid);
+      } catch {
+        // non-fatal
+      }
+    }
+
+    await logActivity({
+      actorUid: uid,
+      actorName: 'Deleted Member',
+      action: 'account.deleted',
+      entityType: 'user',
+      entityId: uid,
+      summary: 'Member exercised DPDP right to erasure and deleted their account.',
+    });
+
+    res.json({ ok: true, message: 'Your personal account and credentials have been permanently removed.' });
+  } catch (err) {
+    console.error('POST /api/me/delete failed:', err.message);
+    res.status(500).json({ error: 'Unable to delete account right now.' });
   }
 });
 
@@ -4107,7 +4301,12 @@ app.use(
     setHeaders: (res, filePath) => {
       if (filePath.endsWith('index.html')) {
         res.setHeader('Cache-Control', 'no-cache');
-      } else if (filePath.endsWith('manifest.json') || filePath.endsWith('robots.txt') || filePath.endsWith('favicon.svg')) {
+      } else if (
+        filePath.endsWith('manifest.json') ||
+        filePath.endsWith('robots.txt') ||
+        filePath.endsWith('sitemap.xml') ||
+        filePath.endsWith('favicon.svg')
+      ) {
         res.setHeader('Cache-Control', 'public, max-age=86400');
       }
     },
@@ -4134,8 +4333,16 @@ app.use((err, req, res, _next) => {
   if (err && err.type === 'entity.too.large') {
     return res.status(413).json({ error: 'Request payload is too large (max 512 KB)' });
   }
+  const status = err?.status || 500;
+  recordServerError({
+    requestId: req.requestId,
+    method: req.method,
+    path: req.originalUrl || req.path,
+    status,
+    message: err?.message || String(err),
+  });
   console.error(`[${req.requestId || 'sys'}] Unhandled error:`, err?.message || err);
-  return res.status(err?.status || 500).json({ error: 'Unexpected server error' });
+  return res.status(status).json({ error: 'Unexpected server error' });
 });
 
 
