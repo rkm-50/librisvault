@@ -4,7 +4,7 @@
 
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-librisvault.cloud.run-1e4d3b?style=for-the-badge)](https://librisvault.cloud.run)
 [![Stack](https://img.shields.io/badge/Stack-React%2019%20%7C%20MUI%209%20%7C%20Node.js%2022%20%7C%20Firestore-b47b2b?style=for-the-badge)](#tech-stack)
-[![Tests](https://img.shields.io/badge/Tests-18%2F18%20Passing-1e6047?style=for-the-badge)](#testing)
+[![Tests](https://img.shields.io/badge/Tests-19%2F19%20Passing-1e6047?style=for-the-badge)](#testing)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)](./LICENSE)
 [![Compliance](https://img.shields.io/badge/DPDP%20Act%202023-Ready-16392c?style=for-the-badge)](#security--compliance)
 
@@ -148,7 +148,7 @@ librisvault/
 │   ├── main.jsx
 │   └── theme.js                 # Custom Fraunces + Plus Jakarta Sans MUI theme
 ├── test/
-│   └── app.test.js              # 18 automated API, RBAC, renewal, payment & DPDP tests
+│   └── app.test.js              # 19 automated API, RBAC, renewal, payment & DPDP tests
 ├── firestore.rules              # Firestore security rules
 ├── firebase-applet-config.json  # Public Firebase web config
 ├── index.html                   # SEO, OpenGraph, Twitter & JSON-LD schema
@@ -237,7 +237,7 @@ See [SECURITY.md](./SECURITY.md) for responsible disclosure details.
 npm test
 ```
 
-Runs **18 automated tests** covering:
+Runs **19 automated tests** covering:
 - Registration, `WELCOME10` coupon, wrong-password rejection, RBAC enforcement, and token invalidation on password change
 - Checkout double-issue prevention, return stock restoration, and overdue fine calculation
 - Loan renewals (+7 days exact, ignoring borrower's own hold, blocking `ready`/`waiting` holds, blocking unpaid fees, and `MAX_RENEWALS = 2` cap)

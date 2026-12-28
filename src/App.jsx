@@ -1190,7 +1190,7 @@ export default function App() {
           <MenuBookIcon fontSize="small" />
         </Box>
         <Box sx={{ minWidth: 0, flex: 1 }}>
-          <Typography variant="subtitle1" noWrap sx={{ fontFamily: "'Fraunces', Georgia, serif", fontWeight: 600, color: '#fff', lineHeight: 1.2 }}>
+          <Typography variant="subtitle1" noWrap sx={{ fontFamily: "'Fraunces', Georgia, serif", fontWeight: 600, fontSize: '0.95rem', color: '#fff', lineHeight: 1.2 }}>
             {activeLib?.name || 'LibrisVault'}
           </Typography>
           <Typography variant="caption" sx={{ color: 'rgba(244,241,234,0.68)' }}>
@@ -1541,8 +1541,8 @@ export default function App() {
                     <Chip
                       label={
                         isHi
-                          ? 'संस्थान डिजिटल लाइब्रेरी · 5,000+ किताबें'
-                          : 'Institutional Library Portal · 5,000+ Volumes'
+                          ? `संस्थान डिजिटल लाइब्रेरी · ${Number(stats.totalTitles || 4761).toLocaleString('en-IN')} HD किताबें`
+                          : `Institutional Library Portal · ${Number(stats.totalTitles || 4761).toLocaleString('en-IN')} HD Volumes`
                       }
                       size="small"
                       sx={{

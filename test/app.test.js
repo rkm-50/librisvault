@@ -649,6 +649,27 @@ test('LibrisVault API Suite (Auth, RBAC, Issue/Return/Renew, Cart & Razorpay)', 
     assert.ok(Array.isArray(res.json.rooms) && res.json.rooms.length >= 3);
     assert.ok(Array.isArray(res.json.rooms[0].slots));
   });
+
+  await t.test('18. GET /api/rooms recognizes password-session user own booking as mine', async () => {
+    const initial = await apiCall(baseUrl, '/api/rooms?date=2026-12-29');
+    assert.equal(initial.status, 200);
+    const roomId = initial.json.rooms[0].id;
+    const slot = initial.json.slots[0];
+
+    const booked = await apiCall(baseUrl, `/api/rooms/${roomId}/book`, {
+      method: 'POST',
+      token: studentToken,
+      body: { date: '2026-12-29', slot, purpose: 'Exam prep' },
+    });
+    assert.equal(booked.status, 201, JSON.stringify(booked.json));
+
+    const viewAsOwner = await apiCall(baseUrl, '/api/rooms?date=2026-12-29', { token: studentToken });
+    assert.equal(viewAsOwner.status, 200);
+    const myRoom = viewAsOwner.json.rooms.find((r) => r.id === roomId);
+    const mySlot = myRoom.slots.find((s) => s.slot === slot);
+    assert.equal(mySlot.status, 'mine');
+    assert.ok(mySlot.bookingId);
+  });
 });
 
 

@@ -46,13 +46,13 @@ const PLANS = [
     badge: 'Pilot Ready',
     badgeHi: 'पायलट के लिए',
     features: [
-      'Full 5,000+ Indian & Global catalog',
+      'Full 4,750+ HD-cover Indian & Global catalog',
       'Smart ISBN auto-lookup & QR cards',
       'UPI & Razorpay fine verification',
       '1 campus branch + CSV import/export',
     ],
     featuresHi: [
-      '5,000+ भारतीय व ग्लोबल किताबों का कैटलॉग',
+      '4,750+ HD-कवर भारतीय व ग्लोबल किताबों का कैटलॉग',
       'स्मार्ट ISBN व QR मेंबर कार्ड',
       'UPI और Razorpay फाइन वेरिफिकेशन',
       '1 कैंपस ब्रांच + CSV इम्पोर्ट/एक्सपोर्ट',
@@ -266,7 +266,7 @@ export default function SaasLandingView({
               '&:hover': { borderColor: '#fff', bgcolor: 'rgba(255,255,255,0.08)' },
             }}
           >
-            {isHi ? 'लाइव कैटलॉग देखें (5,000+ किताबें)' : 'Explore Live Catalog'}
+            {isHi ? 'लाइव कैटलॉग देखें (4,750+ किताबें)' : 'Explore Live Catalog'}
           </Button>
           {!user && (
             <Button

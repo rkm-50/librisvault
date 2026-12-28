@@ -149,10 +149,12 @@ export function makeWelcomeCouponDoc(uid, now) {
   return {
     uid,
     code: WELCOME_COUPON_CODE,
+    label: 'Welcome Member Fee Discount',
     initialAmount: WELCOME_COUPON_VALUE,
     balance: WELCOME_COUPON_VALUE,
     usedAmount: 0,
     active: true,
+    status: 'active',
     createdAt: now,
     updatedAt: now,
   };
@@ -163,12 +165,15 @@ export function normalizeCouponData(d, uid) {
   const usedAmount = Math.min(WELCOME_COUPON_VALUE, Math.max(0, Number(d.usedAmount || 0)));
   const balance = Math.min(Math.max(0, WELCOME_COUPON_VALUE - usedAmount), Math.max(0, Number(d.balance ?? WELCOME_COUPON_VALUE)));
   return {
+    ...d,
     uid: d.uid || uid,
     code: WELCOME_COUPON_CODE,
+    label: d.label || 'Welcome Member Fee Discount',
     initialAmount: WELCOME_COUPON_VALUE,
     balance,
     usedAmount,
     active: balance > 0,
+    status: balance > 0 ? 'active' : 'exhausted',
   };
 }
 
@@ -176,9 +181,16 @@ export function serializeCoupon(d, uid) {
   const norm = normalizeCouponData(d, uid);
   if (!norm) return null;
   return {
-    ...norm,
-    createdAt: serializeTs(d.createdAt),
-    updatedAt: serializeTs(d.updatedAt),
+    uid: norm.uid,
+    code: norm.code,
+    label: norm.label,
+    initialAmount: norm.initialAmount,
+    balance: norm.balance,
+    usedAmount: norm.usedAmount,
+    active: norm.active,
+    status: norm.status,
+    createdAt: serializeTs(norm.createdAt),
+    updatedAt: serializeTs(norm.updatedAt),
   };
 }
 

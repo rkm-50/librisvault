@@ -32,6 +32,8 @@ import {
   serializeBook,
   serializeLoan,
   serializePayment,
+  WELCOME_COUPON_CODE,
+  WELCOME_COUPON_VALUE,
   makeWelcomeCouponDoc,
   normalizeCouponData,
   serializeCoupon,
@@ -539,56 +541,8 @@ app.post('/api/books/:id/ensure', requireAuth, async (req, res) => {
   }
 });
 
-const WELCOME_COUPON_CODE = 'WELCOME10';
-const WELCOME_COUPON_AMOUNT = 10;
+const WELCOME_COUPON_AMOUNT = WELCOME_COUPON_VALUE;
 const DURATION_FEES = { 7: 10, 14: 20, 21: 30, 30: 40 };
-
-function normalizeCouponData(data, uid) {
-  if (!data) return null;
-  const usedAmount = Math.max(0, Number(data.usedAmount || 0));
-  const rawBalance = Math.max(0, Number(data.balance || 0));
-  const cappedBalance = Math.max(0, Math.min(rawBalance, WELCOME_COUPON_AMOUNT - usedAmount));
-  return {
-    ...data,
-    uid: data.uid || uid,
-    code: WELCOME_COUPON_CODE,
-    label: data.label || 'Welcome Member Fee Discount',
-    initialAmount: WELCOME_COUPON_AMOUNT,
-    balance: cappedBalance,
-    usedAmount,
-    status: cappedBalance > 0 ? 'active' : 'exhausted',
-  };
-}
-
-function serializeCoupon(data, uid) {
-  const norm = normalizeCouponData(data, uid);
-  if (!norm) return null;
-  return {
-    uid: norm.uid,
-    code: norm.code,
-    label: norm.label,
-    initialAmount: norm.initialAmount,
-    balance: norm.balance,
-    usedAmount: norm.usedAmount,
-    status: norm.status,
-    createdAt: serializeTs(norm.createdAt),
-    updatedAt: serializeTs(norm.updatedAt),
-  };
-}
-
-function makeWelcomeCouponDoc(uid, now) {
-  return {
-    uid,
-    code: WELCOME_COUPON_CODE,
-    label: 'Welcome Member Fee Discount',
-    initialAmount: WELCOME_COUPON_AMOUNT,
-    balance: WELCOME_COUPON_AMOUNT,
-    usedAmount: 0,
-    status: 'active',
-    createdAt: now,
-    updatedAt: now,
-  };
-}
 
 // ==================== DIRECT IN-APP EMAIL / PASSWORD AUTH ====================
 app.post('/api/auth/register', async (req, res) => {
@@ -1000,19 +954,6 @@ app.post('/api/me/delete', requireAuth, async (req, res) => {
     res.status(500).json({ error: 'Unable to delete account right now.' });
   }
 });
-
-function getRazorpayConfig() {
-  const keyId = String(process.env.RAZORPAY_KEY_ID || '').trim();
-  const keySecret = String(process.env.RAZORPAY_KEY_SECRET || '').trim();
-  const webhookSecret = String(process.env.RAZORPAY_WEBHOOK_SECRET || '').trim();
-  return {
-    keyId,
-    keySecret,
-    webhookSecret,
-    enabled: Boolean(keyId && keySecret),
-    webhookEnabled: Boolean(webhookSecret),
-  };
-}
 
 // Library settings (authenticated — exposes UPI VPA, payee name & fine policy for checkout/payment UI)
 app.get('/api/settings', requireAuth, async (req, res) => {
@@ -3993,15 +3934,27 @@ app.get('/api/rooms', async (req, res) => {
       ? dateParam
       : new Date().toISOString().slice(0, 10);
 
-    // Optional token check purely to mark caller's own slots
+    // Optional token check purely to mark caller's own slots (supports both Firebase ID tokens & lv_ session tokens)
     let callerUid = null;
-    let callerAdmin = false;
+    let callerStaffOrAdmin = false;
     const authHeader = req.headers.authorization || '';
     if (authHeader.startsWith('Bearer ')) {
       try {
-        const decoded = await adminAuth.verifyIdToken(authHeader.slice(7).trim());
-        callerUid = decoded.uid;
-        callerAdmin = isAdminUser(decoded);
+        const token = authHeader.slice(7).trim();
+        if (token.startsWith('lv_')) {
+          const sess = await verifySessionToken(token);
+          if (sess?.uid) {
+            callerUid = sess.uid;
+            const role = await resolveUserRole(sess.uid, false);
+            callerStaffOrAdmin = role === 'librarian';
+          }
+        } else if (token) {
+          const decoded = await adminAuth.verifyIdToken(token);
+          callerUid = decoded.uid;
+          const superAdmin = isAdminUser(decoded);
+          const role = await resolveUserRole(decoded.uid, superAdmin);
+          callerStaffOrAdmin = superAdmin || role === 'librarian';
+        }
       } catch {
         // treat as guest view
       }
@@ -4028,9 +3981,9 @@ app.get('/api/rooms', async (req, res) => {
         return {
           slot,
           status: isMine ? 'mine' : 'booked',
-          bookingId: isMine || callerAdmin ? found.id : null,
-          bookedByLabel: callerAdmin ? found.userName : isMine ? 'You' : 'Reserved',
-          purpose: isMine || callerAdmin ? found.purpose || '' : '',
+          bookingId: isMine || callerStaffOrAdmin ? found.id : null,
+          bookedByLabel: callerStaffOrAdmin ? found.userName : isMine ? 'You' : 'Reserved',
+          purpose: isMine || callerStaffOrAdmin ? found.purpose || '' : '',
         };
       });
       return { id: d.id, ...r, slots };
