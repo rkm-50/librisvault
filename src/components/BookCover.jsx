@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { getFallbackCover } from '../lib/covers';
 
-const MAX_CONCURRENT = 6;
+const MAX_CONCURRENT = 8;
 let inFlightCount = 0;
 const waitQueue = [];
 const failedUrls = new Set();
@@ -26,40 +26,62 @@ function releaseSlot() {
   }
 }
 
-function optimizeCoverUrl(url, size) {
-  if (!url || !url.startsWith('https://covers.openlibrary.org/')) return url;
-  if (size === 'sm') {
-    return url.replace(/-M\.jpg(\?.*)?$/i, '-S.jpg$1');
+function buildCoverCandidates(url, size) {
+  if (!url) return [];
+  const clean = String(url).trim();
+  if (!clean.includes('covers.openlibrary.org/')) return [clean];
+
+  const base = clean.split('?')[0];
+  const withDefaultFalse = (u) => (u.includes('covers.openlibrary.org/') ? `${u}?default=false` : u);
+
+  // Tiny table thumbnails use crisp -M.jpg (sharp on 2x/3x Retina without downloading huge bytes)
+  if (size === 'xs') {
+    const med = withDefaultFalse(base.replace(/-[SML]\.jpg$/i, '-M.jpg'));
+    const lg = withDefaultFalse(base.replace(/-[SML]\.jpg$/i, '-L.jpg'));
+    return med === lg ? [med] : [med, lg];
   }
-  return url;
+
+  // Cards & drawers ALWAYS request true HD -L.jpg first, with -M.jpg fallback
+  const lg = withDefaultFalse(base.replace(/-[SML]\.jpg$/i, '-L.jpg'));
+  const med = withDefaultFalse(base.replace(/-[SML]\.jpg$/i, '-M.jpg'));
+  return lg === med ? [lg] : [lg, med];
 }
 
 export default function BookCover({
   src,
   alt,
   category,
-  size = 'sm',
+  size = 'md',
+  variant = 'stage',
   className = '',
 }) {
   const fallbackSrc = getFallbackCover(category);
-  const targetUrl = optimizeCoverUrl(src, size);
-  const isExternal = Boolean(targetUrl && targetUrl.startsWith('http') && !failedUrls.has(targetUrl));
+  const candidates = buildCoverCandidates(src, size).filter((u) => u && !failedUrls.has(u));
+  const initialLoaded = candidates.find((u) => loadedUrls.has(u)) || '';
+  const isExternal = Boolean(candidates.some((u) => u.startsWith('http')));
+  const isLocalReal = Boolean(candidates.length && !candidates[0].startsWith('http'));
 
   const containerRef = useRef(null);
-  const [inView, setInView] = useState(() => (isExternal && loadedUrls.has(targetUrl)) || !isExternal);
-  const [activeSrc, setActiveSrc] = useState(() =>
-    isExternal && loadedUrls.has(targetUrl) ? targetUrl : ''
-  );
-  const [loaded, setLoaded] = useState(() => Boolean(isExternal && loadedUrls.has(targetUrl)));
+  const [inView, setInView] = useState(() => Boolean(initialLoaded) || !isExternal);
+  const [activeSrc, setActiveSrc] = useState(() => initialLoaded || (isLocalReal ? candidates[0] : ''));
+  const [loaded, setLoaded] = useState(() => Boolean(initialLoaded || isLocalReal));
 
   useEffect(() => {
-    if (!isExternal) {
+    const nextCandidates = buildCoverCandidates(src, size).filter((u) => u && !failedUrls.has(u));
+    const cached = nextCandidates.find((u) => loadedUrls.has(u));
+    if (cached) {
+      setActiveSrc(cached);
+      setLoaded(true);
+      setInView(true);
+      return undefined;
+    }
+    if (!nextCandidates.length) {
       setActiveSrc('');
       setLoaded(false);
       return undefined;
     }
-    if (loadedUrls.has(targetUrl)) {
-      setActiveSrc(targetUrl);
+    if (!nextCandidates[0].startsWith('http')) {
+      setActiveSrc(nextCandidates[0]);
       setLoaded(true);
       return undefined;
     }
@@ -77,25 +99,66 @@ export default function BookCover({
           io.disconnect();
         }
       },
-      { rootMargin: '220px' }
+      { rootMargin: '280px' }
     );
     io.observe(el);
     return () => io.disconnect();
-  }, [isExternal, targetUrl]);
+  }, [src, size]);
 
   useEffect(() => {
-    if (!inView || !isExternal || loadedUrls.has(targetUrl) || failedUrls.has(targetUrl)) {
+    if (!inView || !isExternal) return undefined;
+    const queue = buildCoverCandidates(src, size).filter((u) => u.startsWith('http') && !failedUrls.has(u));
+    const cached = queue.find((u) => loadedUrls.has(u));
+    if (cached) {
+      setActiveSrc(cached);
+      setLoaded(true);
       return undefined;
     }
+    if (!queue.length) return undefined;
+
     let cancelled = false;
     let slotAcquired = false;
     let released = false;
-    let img = null;
+    let currentImg = null;
+
     const releaseOnce = () => {
       if (!released && slotAcquired) {
         released = true;
         releaseSlot();
       }
+    };
+
+    const tryCandidate = (idx) => {
+      if (cancelled || idx >= queue.length) {
+        releaseOnce();
+        if (!cancelled) {
+          setActiveSrc('');
+          setLoaded(false);
+        }
+        return;
+      }
+      const candidateUrl = queue[idx];
+      currentImg = new Image();
+      currentImg.decoding = 'async';
+      currentImg.onload = () => {
+        // Reject tiny 1x1 Open Library blank placeholders
+        if (currentImg.naturalWidth < 20 || currentImg.naturalHeight < 20) {
+          failedUrls.add(candidateUrl);
+          tryCandidate(idx + 1);
+          return;
+        }
+        releaseOnce();
+        loadedUrls.add(candidateUrl);
+        if (!cancelled) {
+          setActiveSrc(candidateUrl);
+          setLoaded(true);
+        }
+      };
+      currentImg.onerror = () => {
+        failedUrls.add(candidateUrl);
+        tryCandidate(idx + 1);
+      };
+      currentImg.src = candidateUrl;
     };
 
     acquireSlot().then(() => {
@@ -104,51 +167,44 @@ export default function BookCover({
         return;
       }
       slotAcquired = true;
-      img = new Image();
-      img.decoding = 'async';
-      img.onload = () => {
-        releaseOnce();
-        loadedUrls.add(targetUrl);
-        if (!cancelled) {
-          setActiveSrc(targetUrl);
-          setLoaded(true);
-        }
-      };
-      img.onerror = () => {
-        releaseOnce();
-        failedUrls.add(targetUrl);
-        if (!cancelled) {
-          setActiveSrc('');
-          setLoaded(false);
-        }
-      };
-      img.src = targetUrl;
+      tryCandidate(0);
     });
 
     return () => {
       cancelled = true;
-      if (img) {
-        img.onload = null;
-        img.onerror = null;
+      if (currentImg) {
+        currentImg.onload = null;
+        currentImg.onerror = null;
       }
       releaseOnce();
     };
-  }, [inView, isExternal, targetUrl]);
+  }, [inView, isExternal, src, size]);
+
+  const isStage = variant === 'stage';
 
   return (
-    <div ref={containerRef} className={`book-cover-stack ${className}`}>
+    <div ref={containerRef} className={`book-cover-stack ${isStage ? 'is-stage' : 'is-thumb'} ${className}`}>
       <img
         src={fallbackSrc}
         alt={alt}
         decoding="async"
         className="book-cover-base"
       />
+      {activeSrc && isStage && loaded && (
+        <img
+          src={activeSrc}
+          alt=""
+          aria-hidden="true"
+          decoding="async"
+          className="book-cover-ambient"
+        />
+      )}
       {activeSrc && (
         <img
           src={activeSrc}
           alt={alt}
           decoding="async"
-          className={`book-cover-real ${loaded ? 'is-loaded' : ''}`}
+          className={`book-cover-real ${isStage ? 'is-stage' : 'is-thumb'} ${loaded ? 'is-loaded' : ''}`}
         />
       )}
     </div>

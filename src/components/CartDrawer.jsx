@@ -179,7 +179,7 @@ export default function CartDrawer({
                 {items.map((book) => (
                   <Card key={book.id} variant="outlined" sx={{ p: 1.25, display: 'flex', gap: 1.5, alignItems: 'center' }}>
                     <Box sx={{ width: 52, height: 68, borderRadius: 1.5, overflow: 'hidden', position: 'relative', flexShrink: 0 }}>
-                      <BookCover src={book.coverUrl} alt={book.title} category={book.category} size="sm" />
+                      <BookCover src={book.coverUrl} alt={book.title} category={book.category} size="xs" variant="thumb" />
                     </Box>
                     <Box sx={{ flex: 1, minWidth: 0 }}>
                       <Typography variant="subtitle2" noWrap sx={{ fontWeight: 700 }}>

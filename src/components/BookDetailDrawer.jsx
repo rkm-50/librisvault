@@ -73,17 +73,18 @@ export default function BookDetailDrawer({
         },
       }}
     >
-      <Box sx={{ position: 'relative', height: 260, overflow: 'hidden', flexShrink: 0, bgcolor: 'action.hover' }}>
-        <BookCover src={book.coverUrl} alt={book.title} category={book.category} size="md" />
-        <Box sx={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(16,24,20,0.35) 0%, transparent 45%, rgba(16,24,20,0.55) 100%)' }} />
+      <Box sx={{ position: 'relative', height: 290, overflow: 'hidden', flexShrink: 0, bgcolor: 'action.hover' }}>
+        <BookCover src={book.coverUrl} alt={book.title} category={book.category} size="lg" variant="stage" />
+        <Box sx={{ position: 'absolute', inset: 0, zIndex: 3, pointerEvents: 'none', background: 'linear-gradient(180deg, rgba(16,24,20,0.32) 0%, transparent 40%, rgba(16,24,20,0.5) 100%)' }} />
         <IconButton
           onClick={onClose}
           aria-label="Close details"
           sx={{
             position: 'absolute',
+            zIndex: 4,
             top: 12,
             right: 12,
-            bgcolor: 'rgba(255,255,255,0.9)',
+            bgcolor: 'rgba(255,255,255,0.92)',
             color: '#1b2621',
             '&:hover': { bgcolor: '#ffffff' },
           }}
@@ -91,13 +92,13 @@ export default function BookDetailDrawer({
         >
           <CloseIcon fontSize="small" />
         </IconButton>
-        <Stack direction="row" sx={{justifyContent: 'space-between', alignItems: 'center', position: 'absolute', bottom: 14, left: 20, right: 20}}>
+        <Stack direction="row" sx={{justifyContent: 'space-between', alignItems: 'center', position: 'absolute', zIndex: 4, bottom: 14, left: 20, right: 20}}>
           <Chip label={`Shelf ${book.shelfLocation}`} size="small" sx={{ bgcolor: 'rgba(255,255,255,0.92)', color: '#1b2621' }} />
           <Chip
             icon={<StarIcon sx={{ fontSize: 15, color: '#d9a75c !important' }} />}
             label={Number(book.rating || 4.5).toFixed(1)}
             size="small"
-            sx={{ bgcolor: 'rgba(18,28,24,0.8)', color: '#fff' }}
+            sx={{ bgcolor: 'rgba(18,28,24,0.82)', color: '#fff' }}
           />
         </Stack>
       </Box>

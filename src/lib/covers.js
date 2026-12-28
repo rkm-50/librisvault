@@ -36,10 +36,10 @@ export async function searchInternetCover({ title = '', author = '', isbn = '' }
   const data = await res.json();
   const doc = data?.docs?.[0];
   if (doc?.cover_i) {
-    return `https://covers.openlibrary.org/b/id/${doc.cover_i}-M.jpg`;
+    return `https://covers.openlibrary.org/b/id/${doc.cover_i}-L.jpg?default=false`;
   }
   if (cleanIsbn.length === 13) {
-    return `https://covers.openlibrary.org/b/isbn/${cleanIsbn}-M.jpg?default=false`;
+    return `https://covers.openlibrary.org/b/isbn/${cleanIsbn}-L.jpg?default=false`;
   }
   return '';
 }
@@ -60,9 +60,9 @@ export async function lookupBookByIsbn(isbn) {
     publisher: Array.isArray(doc.publisher) ? doc.publisher[0] || '' : doc.publisher || '',
     publishYear: doc.first_publish_year ? String(doc.first_publish_year) : '',
     coverUrl: doc.cover_i
-      ? `https://covers.openlibrary.org/b/id/${doc.cover_i}-M.jpg`
+      ? `https://covers.openlibrary.org/b/id/${doc.cover_i}-L.jpg?default=false`
       : clean.length === 13
-        ? `https://covers.openlibrary.org/b/isbn/${clean}-M.jpg?default=false`
+        ? `https://covers.openlibrary.org/b/isbn/${clean}-L.jpg?default=false`
         : '',
     description: Array.isArray(doc.subject) && doc.subject.length
       ? `Covers ${doc.subject.slice(0, 4).join(', ')}.`

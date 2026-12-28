@@ -127,6 +127,16 @@ function invalidateCatalogCache() {
   catalogCache = null;
 }
 
+function upgradeToHdCover(url) {
+  const clean = String(url || '').trim();
+  if (!clean) return '';
+  if (clean.includes('covers.openlibrary.org/')) {
+    const base = clean.split('?')[0].replace(/-[SM]\.jpg$/i, '-L.jpg');
+    return base.endsWith('-L.jpg') ? `${base}?default=false` : base;
+  }
+  return clean;
+}
+
 async function getMergedCatalog() {
   if (catalogCache && Date.now() - catalogCache.builtAt < CATALOG_CACHE_TTL_MS) {
     return catalogCache;
@@ -136,7 +146,9 @@ async function getMergedCatalog() {
   const merged = new Map();
 
   for (const b of BUNDLED_BOOKS) {
-    merged.set(b.id, b);
+    const hdCover = upgradeToHdCover(b.coverUrl);
+    if (!hdCover || hdCover.startsWith('/images/cover-')) continue;
+    merged.set(b.id, { ...b, coverUrl: hdCover });
   }
   for (const doc of snap.docs) {
     const d = doc.data();
@@ -144,7 +156,19 @@ async function getMergedCatalog() {
       merged.delete(doc.id);
       continue;
     }
-    merged.set(doc.id, serializeBook(doc));
+    const serialized = serializeBook(doc);
+    let cover = upgradeToHdCover(serialized.coverUrl);
+    const bundled = BUNDLED_BOOKS_MAP.get(doc.id);
+    // Prefer real HD Open Library cover from bundled catalog over generic /images/cover-*.jpg or blank
+    if ((!cover || cover.startsWith('/images/cover-')) && bundled?.coverUrl) {
+      cover = upgradeToHdCover(bundled.coverUrl);
+    }
+    // Skip books without any real cover image
+    if (!cover || cover.startsWith('/images/cover-')) {
+      merged.delete(doc.id);
+      continue;
+    }
+    merged.set(doc.id, { ...serialized, coverUrl: cover });
   }
 
   const books = [...merged.values()].sort((a, b) =>

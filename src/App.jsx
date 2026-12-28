@@ -1728,10 +1728,10 @@ export default function App() {
                                   '&:hover': { transform: 'translateY(-3px)', boxShadow: 4 },
                                 }}
                               >
-                                <Box sx={{ position: 'relative', aspectRatio: '4 / 3.1', overflow: 'hidden', bgcolor: 'action.hover' }}>
-                                  <BookCover src={book.coverUrl} alt={book.title} category={book.category} size="sm" />
-                                  <Box sx={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(16,24,20,0.2) 0%, transparent 45%)' }} />
-                                  <Stack direction="row" sx={{justifyContent: 'space-between', alignItems: 'center', position: 'absolute', top: 10, left: 10, right: 10}}>
+                                <Box sx={{ position: 'relative', aspectRatio: '4 / 4.2', overflow: 'hidden', bgcolor: 'action.hover' }}>
+                                  <BookCover src={book.coverUrl} alt={book.title} category={book.category} size="md" variant="stage" />
+                                  <Box sx={{ position: 'absolute', inset: 0, zIndex: 3, pointerEvents: 'none', background: 'linear-gradient(180deg, rgba(16,24,20,0.22) 0%, transparent 32%)' }} />
+                                  <Stack direction="row" sx={{justifyContent: 'space-between', alignItems: 'center', position: 'absolute', zIndex: 4, top: 10, left: 10, right: 10}}>
                                     <Chip label={book.shelfLocation} size="small" sx={{ height: 22, fontSize: '0.68rem', bgcolor: 'rgba(255,255,255,0.92)', color: '#1b2621' }} />
                                     <IconButton
                                       size="small"
@@ -1852,7 +1852,7 @@ export default function App() {
                                     <TableCell>
                                       <Stack direction="row" spacing={1.5} sx={{alignItems: 'center'}}>
                                         <Box sx={{ position: 'relative', width: 34, height: 46, borderRadius: 1, overflow: 'hidden', flexShrink: 0, bgcolor: 'action.hover' }}>
-                                          <BookCover src={book.coverUrl} alt={book.title} category={book.category} size="sm" />
+                                          <BookCover src={book.coverUrl} alt={book.title} category={book.category} size="xs" variant="thumb" />
                                         </Box>
                                         <Box>
                                           <Typography variant="body2" sx={{ fontWeight: 700 }}>{book.title}</Typography>
