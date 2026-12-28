@@ -19,7 +19,6 @@ import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined';
 import LocalOfferOutlinedIcon from '@mui/icons-material/LocalOfferOutlined';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutlined';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
-import AutoAwesomeOutlinedIcon from '@mui/icons-material/AutoAwesomeOutlined';
 import BookCover from './BookCover';
 
 const DURATION_OPTIONS = [
@@ -123,17 +122,17 @@ export default function CartDrawer({
           <Stack direction="row" spacing={1} sx={{alignItems: 'center'}}>
             <ShoppingBagOutlinedIcon color="primary" fontSize="small" />
             <Typography variant="h6" sx={{ fontFamily: "'Fraunces', Georgia, serif", fontWeight: 600 }}>
-              Your Cart
+              Borrow Bag
             </Typography>
             <Chip label={`${items.length} ${items.length === 1 ? 'book' : 'books'}`} size="small" />
           </Stack>
           <Typography variant="caption" color="text.secondary">
             {user
               ? `Quota left: ${remainingQuota} of ${maxActiveLoans} active books`
-              : 'Sign in to claim your ₹10 welcome coupon & checkout'}
+              : 'Sign in to check out your selected books'}
           </Typography>
         </Box>
-        <IconButton onClick={onClose} aria-label="Close cart" size="small">
+        <IconButton onClick={onClose} aria-label="Close borrow bag" size="small">
           <CloseIcon />
         </IconButton>
       </Box>
@@ -155,22 +154,13 @@ export default function CartDrawer({
               <ShoppingBagOutlinedIcon color="primary" />
             </Box>
             <Typography variant="h6" sx={{ fontFamily: "'Fraunces', Georgia, serif" }}>
-              Your cart is empty
+              Your borrow bag is empty
             </Typography>
             <Typography variant="body2" color="text.secondary">
-              Add books from the catalog to borrow multiple titles in one quick checkout.
+              Select books from the catalog to borrow multiple titles in a single slip.
             </Typography>
-            <Paper
-              variant="outlined"
-              sx={{ px: 2, py: 1, display: 'inline-flex', alignItems: 'center', gap: 1, bgcolor: 'rgba(180,123,43,0.08)' }}
-            >
-              <AutoAwesomeOutlinedIcon fontSize="small" color="secondary" />
-              <Typography variant="caption">
-                Use <strong>WELCOME10</strong> for <strong>₹{couponBalance} off</strong> reading fees!
-              </Typography>
-            </Paper>
             <Button variant="contained" onClick={onClose} sx={{ mt: 1 }}>
-              Browse 5,000+ Books
+              Browse Catalog
             </Button>
           </Stack>
         ) : (

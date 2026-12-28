@@ -18,6 +18,10 @@ import {
   Alert,
   LinearProgress,
   Divider,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
 } from '@mui/material';
 import BookmarksOutlinedIcon from '@mui/icons-material/BookmarksOutlined';
 import WarningAmberIcon from '@mui/icons-material/WarningAmber';
@@ -242,14 +246,31 @@ export default function AdminDeskView({
     }
   }
 
+  const [rejectTargetId, setRejectTargetId] = useState(null);
+  const [rejectReason, setRejectReason] = useState('UTR not found in bank statement');
+
   async function handleVerify(paymentId, decision) {
+    if (decision === 'reject') {
+      setRejectReason('UTR not found in bank statement');
+      setRejectTargetId(paymentId);
+      return;
+    }
     setBusyPayId(paymentId);
     try {
-      let reason = '';
-      if (decision === 'reject') {
-        reason = window.prompt('Reason for rejecting this UPI reference (optional):', 'UTR not found in bank statement') || '';
-      }
-      await onVerifyPayment(paymentId, decision, reason);
+      await onVerifyPayment(paymentId, decision, '');
+    } finally {
+      setBusyPayId(null);
+    }
+  }
+
+  async function handleConfirmReject(e) {
+    e.preventDefault();
+    if (!rejectTargetId) return;
+    const pid = rejectTargetId;
+    setRejectTargetId(null);
+    setBusyPayId(pid);
+    try {
+      await onVerifyPayment(pid, 'reject', rejectReason.trim());
     } finally {
       setBusyPayId(null);
     }
@@ -823,6 +844,32 @@ export default function AdminDeskView({
           </Stack>
         )}
       </Paper>
+
+      <Dialog open={Boolean(rejectTargetId)} onClose={() => setRejectTargetId(null)} maxWidth="xs" fullWidth>
+        <DialogTitle sx={{ fontFamily: "'Fraunces', Georgia, serif" }}>
+          Reject UPI Reference
+        </DialogTitle>
+        <form onSubmit={handleConfirmReject}>
+          <DialogContent dividers>
+            <TextField
+              label="Rejection Reason (Optional)"
+              fullWidth
+              size="small"
+              autoFocus
+              value={rejectReason}
+              onChange={(e) => setRejectReason(e.target.value)}
+              placeholder="e.g., UTR not found in bank statement"
+              slotProps={{ htmlInput: { maxLength: 200 } }}
+            />
+          </DialogContent>
+          <DialogActions sx={{ px: 3, py: 2 }}>
+            <Button onClick={() => setRejectTargetId(null)}>Cancel</Button>
+            <Button type="submit" variant="contained" color="error">
+              Reject Payment
+            </Button>
+          </DialogActions>
+        </form>
+      </Dialog>
     </Stack>
   );
 }

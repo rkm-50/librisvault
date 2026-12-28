@@ -1097,11 +1097,6 @@ export default function App() {
       badge: readingList.length > 0 ? readingList.length : null,
       badgeColor: 'default',
     },
-    {
-      id: 'pricing',
-      label: isHi ? 'प्लान्स व डेमो' : 'Plans & Pricing',
-      icon: AutoAwesomeIcon,
-    },
   ];
 
   const DRAWER_WIDTH = 256;
@@ -1441,8 +1436,8 @@ export default function App() {
                     <Chip
                       label={
                         isHi
-                          ? 'नए सदस्यों को ₹10 फ्री · कोड WELCOME10'
-                          : 'New Members Get ₹10 Free · Code WELCOME10'
+                          ? 'संस्थान डिजिटल लाइब्रेरी · 5,000+ किताबें'
+                          : 'Institutional Library Portal · 5,000+ Volumes'
                       }
                       size="small"
                       sx={{
@@ -1459,13 +1454,13 @@ export default function App() {
                     </Typography>
                     <Typography variant="body1" sx={{ color: 'rgba(255,255,255,0.86)', mb: 2.5, maxWidth: 560, lineHeight: 1.55 }}>
                       {isHi
-                        ? 'ऑनलाइन बुकस्टोर की तरह कार्ट में किताबें जोड़ें, ₹10 कूपन लगाएं, स्टडी रूम बुक करें और UPI / Razorpay से पेमेंट करें।'
-                        : 'Add books to your cart like an online bookstore, apply your ₹10 welcome coupon, reserve study pods & pay dues via Razorpay or UPI.'}
+                        ? 'सेल्फ-सर्विस कियोस्क से किताबें इश्यू/रिटर्न करें, स्टडी रूम बुक करें और Razorpay या UPI से जुर्माना जमा करें।'
+                        : 'Browse curated academic & general collections, check books in and out at the self-service kiosk, reserve study pods, and settle dues via Razorpay or UPI.'}
                     </Typography>
 
-                    <Stack direction="row" spacing={1.25}  useFlexGap sx={{flexWrap: 'wrap', mb: 3}}>
-                      <Button variant="contained" color="secondary" startIcon={<ShoppingBagOutlinedIcon />} onClick={() => setShowCart(true)}>
-                        {isHi ? 'कार्ट खोलें' : 'Open Cart'}{cartItems.length > 0 ? ` (${cartItems.length})` : ''}
+                    <Stack direction="row" spacing={1.25} useFlexGap sx={{flexWrap: 'wrap', mb: 3}}>
+                      <Button variant="contained" color="secondary" startIcon={<QrCodeScannerIcon />} onClick={() => navigateTo('kiosk')}>
+                        {isHi ? 'कियोस्क खोलें' : 'Check-In / Out Kiosk'}
                       </Button>
                       <Button
                         variant="outlined"
@@ -1475,14 +1470,16 @@ export default function App() {
                       >
                         {isHi ? 'स्टडी रूम' : 'Study Rooms'}
                       </Button>
-                      <Button
-                        variant="outlined"
-                        startIcon={<AutoAwesomeIcon />}
-                        onClick={() => navigateTo('pricing')}
-                        sx={{ color: '#fff', borderColor: 'rgba(255,255,255,0.35)', '&:hover': { borderColor: '#fff', bgcolor: 'rgba(255,255,255,0.1)' } }}
-                      >
-                        {isHi ? 'संस्थान प्लान्स व डेमो' : 'Plans & Pilot'}
-                      </Button>
+                      {cartItems.length > 0 && (
+                        <Button
+                          variant="outlined"
+                          startIcon={<ShoppingBagOutlinedIcon />}
+                          onClick={() => setShowCart(true)}
+                          sx={{ color: '#fff', borderColor: 'rgba(255,255,255,0.35)', '&:hover': { borderColor: '#fff', bgcolor: 'rgba(255,255,255,0.1)' } }}
+                        >
+                          {isHi ? 'बुक बैग' : 'Borrow Bag'} ({cartItems.length})
+                        </Button>
+                      )}
                     </Stack>
 
                     <Stack direction="row" spacing={{ xs: 2.5, sm: 4 }} sx={{flexWrap: 'wrap'}}>
@@ -1677,31 +1674,30 @@ export default function App() {
                                       </Stack>
                                     </Stack>
 
-                                    <Stack direction="row"   spacing={1} sx={{justifyContent: 'space-between', alignItems: 'center'}}>
-                                      <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
-                                        ₹20<Typography component="span" variant="caption" color="text.secondary">/14d</Typography>
-                                      </Typography>
+                                    <Stack direction="row" spacing={1} sx={{justifyContent: 'space-between', alignItems: 'center'}}>
                                       {available ? (
                                         <Button
                                           size="small"
-                                          variant="contained"
+                                          fullWidth
+                                          variant={inCart ? 'contained' : 'outlined'}
                                           color={inCart ? 'secondary' : 'primary'}
                                           startIcon={inCart ? <CheckIcon fontSize="small" /> : <ShoppingBagOutlinedIcon fontSize="small" />}
                                           onClick={(e) => handleAddToCart(book, e)}
-                                          sx={{ px: 1.25, py: 0.5, fontSize: '0.74rem' }}
+                                          sx={{ py: 0.55, fontSize: '0.76rem' }}
                                         >
-                                          {inCart ? 'In Cart' : 'Add to Cart'}
+                                          {inCart ? 'In Bag' : 'Add to Bag'}
                                         </Button>
                                       ) : (
                                         <Button
                                           size="small"
+                                          fullWidth
                                           variant="outlined"
                                           color="secondary"
                                           startIcon={<AccessTimeIcon fontSize="small" />}
                                           onClick={(e) => { e.stopPropagation(); handleHold(book); }}
-                                          sx={{ px: 1.25, py: 0.5, fontSize: '0.74rem' }}
+                                          sx={{ py: 0.55, fontSize: '0.76rem' }}
                                         >
-                                          Hold
+                                          Place Hold
                                         </Button>
                                       )}
                                     </Stack>
@@ -2037,9 +2033,10 @@ export default function App() {
               }}
             >
               <Typography variant="caption" color="text.secondary">
-                © {new Date().getFullYear()} {settings?.payeeName || 'LibrisVault Library'} · Built with React &amp; Material UI
+                © {new Date().getFullYear()} {settings?.payeeName || 'LibrisVault Library'}
               </Typography>
               <Stack direction="row" spacing={2} sx={{flexWrap: 'wrap'}}>
+                <Link component="button" type="button" variant="caption" color="text.secondary" underline="hover" onClick={() => navigateTo('pricing')}>Plans &amp; Licensing</Link>
                 <Link component="button" type="button" variant="caption" color="text.secondary" underline="hover" onClick={() => setLegalSection('privacy')}>Privacy</Link>
                 <Link component="button" type="button" variant="caption" color="text.secondary" underline="hover" onClick={() => setLegalSection('terms')}>Borrowing Terms</Link>
                 <Link component="button" type="button" variant="caption" color="text.secondary" underline="hover" onClick={() => setLegalSection('refund')}>Refund Policy</Link>
